@@ -38,7 +38,7 @@ This project was developed as part of the **Web Technologies Project (Projet Web
 | 1 | Blood tests | Results explained simply in Arabic and French, comparison of two reports, questions to ask the doctor | 🚧 In progress |
 | 2 | Reminders & visits | Medicine reminders with doses ticked "taken / missed", appointments with email reminder, 30-day tracking, printable medication plan, **voice reminders** read aloud in Arabic, French or English (browser speech synthesis, no external service), for yourself and the family's dependent profiles | ✅ Done |
 | 3 | Health news & alerts | Reliable articles (WHO, Ministry of Health), favourites, alerts (campaigns, screening) | 🚧 In progress |
-| 4 | Medical record | Symptoms, dates, medicines, sleep, food, sport, clear report for the doctor | 🚧 In progress |
+| 4 | Medical record | Essentials (blood group, allergies, diseases, emergency contact), health journal, test results with trend charts, consultation mode for the doctor ([details](docs/DOSSIER_MEDICAL.md)) | ✅ Done |
 | 5 | "What if…" program | Lifestyle scenarios ("I continue" vs "I change") and a personalised plan, without alarmism | 🚧 In progress |
 | 6 | Family space | Invitation by private code, consent, roles, dependent profiles, family calendar, statistics, emergency card with QR code, messages ([details](docs/FAMILY_SPACE.md)) | ✅ Done |
 
@@ -123,6 +123,8 @@ LabTrack/
 
 Reminders & visits: `rappel_medicament` (medicine, dose, frequency 1-6 doses a day, one time per dose, start/end dates), `prise_medicament` (one row per reminder, day and dose time: taken / missed, who ticked it), `rendez_vous` (reason, date, doctor, place, status planned / done / cancelled, email reminder sent). Each row belongs to an account (`user_id`) or a dependent profile (`membre_id`).
 
+Medical record: `dossier_medical` (one per patient: blood group, allergies, chronic diseases, emergency contact) and `entree_medicale` (journal: test result, medicine, symptom, sleep, food, sport, visit, note). Demo data: `docs/dossier_demo.sql`.
+
 Family space: `famille`, `famille_membre` (account or dependent profile, role, sharing consent), `famille_invitation` (48 h), `famille_message`, `fiche_urgence` (emergency card, QR token), `famille_tentative` (wrong codes). See [docs/FAMILY_SPACE.md](docs/FAMILY_SPACE.md), including the columns the family space reads from the other modules.
 
 ## Getting Started
@@ -189,6 +191,8 @@ Family space: `famille`, `famille_membre` (account or dependent profile, role, s
 | `rappel_form`, `rdv_form` | Logged-in users | Add or edit a medicine reminder / an appointment, for yourself or a dependent profile you manage |
 | `rappels_print` | Logged-in users | Printable medication plan with boxes to tick for the week |
 | `admin_rappels` | Admin only | Reminders and appointments: numbers only (no medicine names) |
+| `dossier` | Logged-in users | Medical record: essentials, journal (filters, search), test results and trends; `dossier_consult` = read-only view for the doctor |
+| `admin_dossiers` | Admin only | Medical records: list, search, filters, add / edit / delete |
 | `family`, `family_view` | Logged-in users | Family space: my families, invitations received, family dashboard (overview, members, calendar, statistics, messages) |
 | `family_card` | Family members | Emergency card of a member, print / PDF, QR code |
 | `urgence` | Everyone (with the QR code) | Public emergency card opened by the QR code (`&t=` random token) |

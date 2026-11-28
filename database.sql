@@ -152,6 +152,76 @@ CREATE TABLE IF NOT EXISTS famille_tentative (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
+-- DOSSIER MÉDICAL (Fatma)
+-- Tables aussi créées automatiquement au premier usage (DossierController::ensureTables).
+-- Placées APRÈS l'Espace famille : un dossier peut appartenir à un profil à charge (famille_membre).
+-- Données d'exemple facultatives : docs/dossier_demo.sql
+-- ============================================================
+
+-- ------------------------------------------------------------
+-- ENTITÉ 1 : dossier_medical
+-- Un seul dossier par patient : un compte (user_id UNIQUE) OU un profil à charge de l'Espace
+-- famille, enfant ou grand-parent sans compte (membre_id UNIQUE), tenu par le gestionnaire ou un aidant.
+-- Contient l'"Essentiel" : ce qu'un médecin doit voir en premier.
+-- Supprimer le compte supprime son dossier (ON DELETE CASCADE).
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS dossier_medical (
+    id                   INT AUTO_INCREMENT PRIMARY KEY,
+    user_id              INT NULL UNIQUE,
+    membre_id            INT NULL UNIQUE,
+    groupe_sanguin       ENUM('A+','A-','B+','B-','AB+','AB-','O+','O-') NULL DEFAULT NULL,
+    date_naissance       DATE NULL DEFAULT NULL,
+    allergies            VARCHAR(500) NULL DEFAULT NULL,
+    maladies_chroniques  VARCHAR(500) NULL DEFAULT NULL,
+    contact_urgence_nom  VARCHAR(100) NULL DEFAULT NULL,
+    contact_urgence_tel  CHAR(8) NULL DEFAULT NULL,      -- 8 chiffres, sans +216
+    created_at           TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at           TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_dossier_user FOREIGN KEY (user_id) REFERENCES utilisateur(id) ON DELETE CASCADE,
+    CONSTRAINT fk_dossier_membre FOREIGN KEY (membre_id) REFERENCES famille_membre(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- ENTITÉ 2 : entree_medicale  (liée à dossier_medical : 1 dossier -> N entrées)
+-- Une ligne = un événement de santé : analyse, médicament, symptôme,
+-- sommeil, alimentation, sport, visite ou note.
+--  valeur / unite / ref_min / ref_max : résultat d'analyse, heures de sommeil, minutes de sport
+--  intensite : 1 à 5 (échelle de visages) pour un symptôme
+--  date_fin  : fin d'un traitement (médicament) ; NULL = traitement en cours
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS entree_medicale (
+    id            INT AUTO_INCREMENT PRIMARY KEY,
+    dossier_id    INT NOT NULL,
+    type          ENUM('analyse','medicament','symptome','sommeil','alimentation','sport','visite','note') NOT NULL,
+    titre         VARCHAR(120) NOT NULL,
+    date_entree   DATE NOT NULL,
+    valeur        DECIMAL(10,2) NULL DEFAULT NULL,
+    unite         VARCHAR(20) NULL DEFAULT NULL,
+    ref_min       DECIMAL(10,2) NULL DEFAULT NULL,
+    ref_max       DECIMAL(10,2) NULL DEFAULT NULL,
+    intensite     TINYINT UNSIGNED NULL DEFAULT NULL,
+    date_fin      DATE NULL DEFAULT NULL,
+    notes         VARCHAR(1000) NULL DEFAULT NULL,
+    created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_entree_dossier FOREIGN KEY (dossier_id) REFERENCES dossier_medical(id) ON DELETE CASCADE,
+    INDEX idx_entree_dossier (dossier_id, type, date_entree)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Journal des accès de l'administration : chaque consultation ou modification d'un dossier par un
+-- admin est enregistrée, et le patient la voit sur sa page (transparence sur les données de santé).
+CREATE TABLE IF NOT EXISTS dossier_acces (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    dossier_id  INT NOT NULL,
+    admin_id    INT NULL,
+    action      ENUM('view','edit','create','entry') NOT NULL,
+    created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_acces_dossier (dossier_id, created_at),
+    CONSTRAINT fk_acces_dossier FOREIGN KEY (dossier_id) REFERENCES dossier_medical(id) ON DELETE CASCADE,
+    CONSTRAINT fk_acces_admin FOREIGN KEY (admin_id) REFERENCES utilisateur(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
 -- RAPPELS & VISITES
 -- Tables aussi créées automatiquement au premier usage (RappelController::ensureTables).
 -- Propriétaire de chaque ligne : un compte (user_id) OU un profil à charge de l'Espace

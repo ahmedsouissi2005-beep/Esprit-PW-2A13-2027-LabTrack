@@ -67,6 +67,7 @@ $age = $member->getAge();
                             <p><?= $t['fam_qr_scan'] ?></p>
                         </div>
                     <?php endif; ?>
+                    <?php if (!empty($card['from_dossier'])): ?><p class="lt-urgence-foot mb-0"><i class="icofont-file-document mr-1"></i><?= e($t['fam_card_from_dossier']) ?></p><?php endif; ?>
                     <p class="lt-urgence-foot"><?= $t['fam_card_foot'] ?><?= $card && !empty($card['updated_at']) ? ' · ' . e(substr($card['updated_at'], 0, 10)) : '' ?></p>
                 </div>
                 <div class="lt-no-print mt-3">

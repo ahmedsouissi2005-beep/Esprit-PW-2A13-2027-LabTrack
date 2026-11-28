@@ -1,0 +1,247 @@
+/* ============================================================
+   LabTrack - module Dossier médical (frontoffice + backoffice)
+   Lisibilité avant tout : texte généreux, contrastes forts, icône + mot,
+   jamais la couleur seule. Propriétés logiques (inline-start...) pour l'arabe (RTL).
+   ============================================================ */
+:root {
+  --dm-navy: #1E3A5F;
+  --dm-green: #2F8F5B;
+  --dm-green-soft: #E4F3EA;
+  --dm-terra: #C65D3B;
+  --dm-terra-soft: #FBEAE4;
+  --dm-amber: #8A5300;
+  --dm-amber-soft: #FCEFD3;
+  --dm-ink: #26323f;
+  --dm-muted: #5d6873;
+  --dm-line: #e3e8ec;
+  --dm-card: #ffffff;
+}
+
+/* ---------- Taille du texte (boutons A- / A+) ---------- */
+.dm-body, .dm-page { font-size: 17px; line-height: 1.6; color: var(--dm-ink); }
+.dm-fs-0 .dm-body, .dm-fs-0 .dm-page { font-size: 15px; }
+.dm-fs-2 .dm-body, .dm-fs-2 .dm-page { font-size: 19px; }
+.dm-fs-3 .dm-body, .dm-fs-3 .dm-page { font-size: 21px; }
+.dm-fs-4 .dm-body, .dm-fs-4 .dm-page { font-size: 23px; }
+
+.dm-h2 { font-size: 1.35em; color: var(--dm-navy); margin: 0; font-weight: 700; }
+.dm-muted { color: var(--dm-muted); font-size: .9em; }
+.dm-missing { color: var(--dm-muted); font-style: italic; }
+.dm-disclaimer { font-size: .88em; color: var(--dm-muted); margin: 10px 0 0; }
+.dm-body a:focus-visible, .dm-page button:focus-visible, .dm-page input:focus-visible,
+.dm-page select:focus-visible, .dm-page textarea:focus-visible, .dm-consult-bar button:focus-visible {
+  outline: 3px solid #1f8589; outline-offset: 2px;
+}
+
+/* ---------- Barre d'outils ---------- */
+.dm-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+.dm-toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dm-fs { display: inline-flex; align-items: center; gap: 6px; }
+.dm-fs-label { font-size: 14px; color: var(--dm-muted); margin-inline-end: 4px; }
+.dm-fs .btn { min-width: 44px; font-weight: 700; }
+
+/* ---------- Essentiel ---------- */
+.dm-essential { background: var(--dm-terra-soft); border: 2px solid #f0c3b5; border-inline-start: 8px solid var(--dm-terra); border-radius: 12px; padding: 22px 26px; height: 100%; }
+.dm-essential h2 { font-size: 1.3em; color: #8b3a22; margin: 0 0 14px; font-weight: 700; }
+.dm-ess-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; margin: 0; }
+.dm-ess-grid > div { min-width: 0; }
+.dm-ess-wide { grid-column: 1 / -1; }
+.dm-ess-grid dt { font-size: .8em; text-transform: uppercase; letter-spacing: .05em; color: #8b3a22; font-weight: 700; }
+.dm-ess-grid dd { margin: 2px 0 0; font-weight: 600; color: var(--dm-ink); overflow-wrap: anywhere; }
+.dm-meds { list-style: none; margin: 4px 0 0; padding: 0; }
+.dm-meds li { padding: 3px 0; font-weight: 400; }
+.dm-meds i { color: var(--dm-terra); margin-inline-end: 4px; }
+@media (max-width: 575px) { .dm-ess-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Complétude ---------- */
+.dm-complete { padding: 22px 26px; }
+.dm-progress { height: 14px; background: var(--dm-line); border-radius: 8px; overflow: hidden; margin: 12px 0 8px; }
+.dm-progress-bar { height: 100%; background: var(--dm-green); border-radius: 8px; }
+.dm-progress-text { margin: 0 0 8px; }
+.dm-missing-list { list-style: none; margin: 0; padding: 0; font-size: .92em; color: var(--dm-muted); }
+.dm-missing-list i { color: var(--dm-green); }
+
+/* ---------- Alertes ---------- */
+.dm-alert-box { background: var(--dm-amber-soft); border: 2px solid #efd28f; border-inline-start: 8px solid #E3A52B; border-radius: 12px; padding: 18px 24px; }
+.dm-alert-box h2 { font-size: 1.2em; color: var(--dm-amber); margin: 0 0 10px; font-weight: 700; }
+.dm-alert-box ul { margin: 0; padding-inline-start: 20px; }
+.dm-alert-box li { padding: 3px 0; }
+
+/* ---------- Six grandes cartes ---------- */
+.dm-card { position: relative; background: var(--dm-card); border: 2px solid var(--dm-line); border-radius: 14px; height: 100%; transition: box-shadow .2s, border-color .2s; }
+.dm-card:hover, .dm-card.is-active { border-color: var(--dm-green); box-shadow: 0 6px 20px rgba(30, 58, 95, .12); }
+.dm-card-main { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 22px 12px 18px; text-align: center; color: var(--dm-navy); text-decoration: none; }
+.dm-card-main:hover { text-decoration: none; color: var(--dm-navy); }
+.dm-card-main i { font-size: 2.2em; color: var(--dm-green); }
+.dm-card-title { font-weight: 700; font-size: 1.05em; }
+.dm-card-count { color: var(--dm-muted); font-size: .9em; }
+.dm-card-add { position: absolute; top: 8px; inset-inline-end: 8px; width: 36px; height: 36px; border-radius: 50%; background: var(--dm-green); color: #fff; display: grid; place-items: center; font-size: 22px; line-height: 1; font-weight: 700; text-decoration: none; }
+.dm-card-add:hover { background: var(--dm-navy); color: #fff; text-decoration: none; }
+
+/* ---------- En-têtes de section, recherche, filtres ---------- */
+.dm-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.dm-search, .dm-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
+.dm-search .form-control, .dm-filters .form-control { height: 44px; min-width: 150px; font-size: 16px; }
+.dm-search .btn, .dm-filters .btn { height: 44px; }
+
+/* ---------- Pastilles de statut (symbole + mot) ---------- */
+.dm-chip { display: inline-block; padding: 2px 12px; border-radius: 20px; font-size: .85em; font-weight: 700; white-space: nowrap; }
+.dm-chip-normal { background: var(--dm-green-soft); color: #1d6b42; }
+.dm-chip-bas { background: var(--dm-amber-soft); color: var(--dm-amber); }
+.dm-chip-eleve { background: var(--dm-terra-soft); color: #9b2c1c; }
+.dm-trend { font-size: .88em; font-weight: 600; color: var(--dm-muted); white-space: nowrap; }
+.dm-ref { font-size: .88em; color: var(--dm-muted); }
+
+/* ---------- Liste des analyses ---------- */
+.dm-analyses { display: grid; gap: 10px; }
+.dm-analysis, .dm-detail > summary {
+  display: grid; grid-template-columns: minmax(150px, 2fr) minmax(110px, 1fr) minmax(170px, 2fr) 100px 90px minmax(90px, auto);
+  gap: 8px 16px; align-items: center; padding: 14px 18px; background: var(--dm-card);
+  border: 2px solid var(--dm-line); border-inline-start-width: 8px; border-radius: 12px; color: var(--dm-ink); text-decoration: none;
+}
+a.dm-analysis:hover { text-decoration: none; color: var(--dm-ink); box-shadow: 0 4px 16px rgba(30, 58, 95, .12); }
+.dm-analysis-normal, .dm-detail.dm-analysis-normal > summary { border-inline-start-color: var(--dm-green); }
+.dm-analysis-bas, .dm-detail.dm-analysis-bas > summary { border-inline-start-color: #E3A52B; }
+.dm-analysis-eleve, .dm-detail.dm-analysis-eleve > summary { border-inline-start-color: var(--dm-terra); }
+.dm-analysis-inconnu, .dm-detail.dm-analysis-inconnu > summary { border-inline-start-color: #a3adb5; }
+.dm-analysis-name { font-weight: 700; color: var(--dm-navy); }
+.dm-analysis-name small { display: block; font-weight: 400; color: var(--dm-muted); font-size: .8em; }
+.dm-analysis-value strong { font-size: 1.2em; }
+.dm-analysis-date { color: var(--dm-muted); font-size: .9em; }
+.dm-analysis-go { color: var(--dm-green); font-weight: 700; font-size: .9em; text-align: end; }
+.dm-spark { width: 96px; height: 28px; }
+.dm-spark polyline { fill: none; stroke: var(--dm-navy); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.dm-spark circle { fill: var(--dm-green); }
+@media (max-width: 991px) {
+  .dm-analysis, .dm-detail > summary { grid-template-columns: 1fr 1fr; }
+  .dm-analysis-go { text-align: start; }
+}
+
+/* ---------- Graphique d'évolution (SVG) ---------- */
+.dm-chart { width: 100%; height: auto; max-height: 340px; direction: ltr; }
+.dm-band { fill: var(--dm-green-soft); stroke: #9fd1b4; stroke-dasharray: 4 3; }
+.dm-grid { stroke: var(--dm-line); stroke-width: 1; }
+.dm-axis { font-size: 12px; fill: var(--dm-muted); font-family: inherit; }
+.dm-line { fill: none; stroke: var(--dm-navy); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.dm-dot { stroke: #fff; stroke-width: 2; }
+.dm-dot-normal { fill: var(--dm-green); }
+.dm-dot-bas { fill: #E3A52B; }
+.dm-dot-eleve { fill: var(--dm-terra); }
+.dm-dot-inconnu { fill: #7b8791; }
+.dm-legend { font-size: .85em; color: var(--dm-muted); margin: 8px 0 0; }
+.dm-legend-band { display: inline-block; width: 22px; height: 12px; background: var(--dm-green-soft); border: 1px dashed #9fd1b4; vertical-align: middle; margin-inline-end: 6px; }
+.dm-big-value { font-size: 2.6em; font-weight: 700; color: var(--dm-navy); line-height: 1.1; margin: 0 0 8px; }
+.dm-big-value small { font-size: .4em; font-weight: 600; color: var(--dm-muted); }
+
+/* ---------- Statistiques mode de vie ---------- */
+.dm-stat { display: flex; align-items: center; gap: 16px; background: var(--dm-card); border: 2px solid var(--dm-line); border-radius: 12px; padding: 16px 20px; }
+.dm-stat i { font-size: 2.2em; color: var(--dm-green); }
+.dm-stat strong { display: block; font-size: 1.5em; color: var(--dm-navy); line-height: 1.2; }
+.dm-stat span { color: var(--dm-muted); font-size: .9em; }
+
+/* ---------- Chronologie ---------- */
+.dm-timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+.dm-timeline::before { content: ""; position: absolute; inset-block: 8px; inset-inline-start: 24px; width: 3px; background: var(--dm-line); }
+.dm-tl-item { position: relative; display: flex; gap: 16px; padding-bottom: 16px; }
+.dm-tl-icon { flex: none; width: 50px; height: 50px; border-radius: 50%; background: var(--dm-green); color: #fff; display: grid; place-items: center; font-size: 22px; border: 4px solid #fff; z-index: 1; }
+.dm-tl-analyse .dm-tl-icon { background: #1d5c9b; }
+.dm-tl-medicament .dm-tl-icon { background: #7a4fb3; }
+.dm-tl-symptome .dm-tl-icon { background: var(--dm-terra); }
+.dm-tl-visite .dm-tl-icon { background: var(--dm-navy); }
+.dm-tl-note .dm-tl-icon { background: #6b7b88; }
+.dm-tl-body { flex: 1; min-width: 0; background: var(--dm-card); border: 2px solid var(--dm-line); border-radius: 12px; padding: 12px 18px; }
+.dm-tl-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: .85em; color: var(--dm-muted); }
+.dm-tl-type { font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.dm-tl-title { font-weight: 700; color: var(--dm-navy); font-size: 1.1em; overflow-wrap: anywhere; }
+.dm-tl-detail { overflow-wrap: anywhere; }
+.dm-tl-actions { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.dm-notes { color: var(--dm-muted); font-size: .92em; margin-top: 2px; }
+.dm-notes-only { margin-top: 0; }
+.dm-face { font-size: 1.4em; vertical-align: middle; }
+.dm-pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; }
+
+/* ---------- États vides ---------- */
+.dm-empty { background: #f6f8f9; border: 2px dashed var(--dm-line-2, #cfd7dd); border-radius: 12px; padding: 22px; text-align: center; color: var(--dm-muted); }
+.dm-empty p { margin: 0 0 10px; }
+.dm-empty p:last-child { margin: 0; }
+.dm-empty-big { padding: 50px 30px; }
+.dm-empty-icon { font-size: 4em; color: var(--dm-green); display: block; margin-bottom: 12px; }
+.dm-danger { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--dm-line); text-align: end; }
+
+/* ---------- Formulaires ---------- */
+.dm-fieldset { border: 0; margin: 0 0 18px; padding: 0; min-width: 0; }
+.dm-fieldset legend { font-size: 1.1em; font-weight: 700; color: var(--dm-navy); padding: 0 0 8px; margin-bottom: 10px; border-bottom: 2px solid var(--dm-green-soft); width: 100%; }
+.dm-label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.dm-form-actions, .form-actions .dm-form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.dm-faces { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.dm-face-choice { margin: 0; cursor: pointer; text-align: center; }
+.dm-face-choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.dm-face-big { display: block; font-size: 2.4em; line-height: 1.3; border: 3px solid var(--dm-line); border-radius: 14px; background: #fff; padding: 4px 0; transition: border-color .15s, background .15s; }
+.dm-face-text { display: block; font-size: .8em; color: var(--dm-muted); margin-top: 4px; }
+.dm-face-choice:hover .dm-face-big { border-color: #9fd1b4; }
+.dm-face-choice input:checked + .dm-face-big { border-color: var(--dm-green); background: var(--dm-green-soft); }
+.dm-face-choice input:focus-visible + .dm-face-big { outline: 3px solid #1f8589; outline-offset: 2px; }
+@media (max-width: 480px) { .dm-face-text { display: none; } }
+.dm-page .form-control { font-size: 16px; }
+.dm-page .appoinment-form .form-control, .dm-page .appoinment-form select.form-control { height: auto; min-height: 50px; }
+.dm-page .appoinment-form textarea.form-control { height: auto; }
+
+/* ---------- Tableau des résultats ---------- */
+.dm-table th { font-size: .8em; text-transform: uppercase; letter-spacing: .04em; color: var(--dm-muted); border-top: 0; }
+.dm-table td { vertical-align: middle; }
+
+/* ---------- MODE CONSULTATION ---------- */
+.dm-consult-body { background: #f3f6f8; }
+.dm-consult-bar { background: var(--dm-navy); color: #fff; padding: 12px 0; position: sticky; top: 0; z-index: 50; }
+.dm-consult-bar-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.dm-consult-id { display: flex; align-items: center; gap: 12px; }
+.dm-consult-id strong { display: block; font-size: 1.15em; }
+.dm-consult-id span { font-size: .85em; opacity: .85; }
+.dm-consult-logo { width: 38px; height: 38px; background: #fff; border-radius: 8px; padding: 3px; object-fit: contain; }
+.dm-consult-actions { display: flex; align-items: center; gap: 10px; }
+.dm-consult { padding-top: 28px; padding-bottom: 60px; }
+.dm-detail { margin-bottom: 10px; }
+.dm-detail > summary { cursor: pointer; list-style: none; }
+.dm-detail > summary::-webkit-details-marker { display: none; }
+.dm-detail > summary .dm-h2 { display: block; }
+.dm-detail:not(.dm-analysis-normal):not(.dm-analysis-bas):not(.dm-analysis-eleve):not(.dm-analysis-inconnu) > summary { display: block; }
+.dm-detail[open] > summary { border-end-start-radius: 0; border-end-end-radius: 0; }
+.dm-detail-body { background: #fff; border: 2px solid var(--dm-line); border-top: 0; border-radius: 0 0 12px 12px; padding: 16px 20px; }
+.dm-simple-list { list-style: none; margin: 0; padding: 0; }
+.dm-simple-list li { display: flex; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--dm-line); }
+.dm-simple-list time { flex: none; width: 92px; color: var(--dm-muted); font-size: .9em; }
+.dm-exit { margin-top: 40px; background: #fff; border: 2px solid var(--dm-line); border-radius: 12px; padding: 20px 24px; }
+.dm-exit-form { display: flex; flex-wrap: wrap; gap: 10px; max-width: 520px; }
+.dm-exit-form .form-control { flex: 1 1 200px; height: 50px; }
+
+/* ---------- Backoffice (Registrar) : retouches ---------- */
+.panel .dm-fieldset legend { font-size: 1rem; }
+.panel .dm-faces .dm-face-big { background: var(--rg-surface, #fff); border-color: var(--rg-line, #e2e7eb); }
+
+/* ---------- Arabe (RTL) ---------- */
+[dir="rtl"] .dm-card-main, [dir="rtl"] .dm-analysis-go { text-align: center; }
+[dir="rtl"] .dm-analysis-go { text-align: start; }
+
+/* ---------- Impression : le médecin peut garder une feuille ---------- */
+@media print {
+  .dm-no-print, .dm-consult-actions, .dm-exit, .lt-spinner { display: none !important; }
+  .dm-consult-body { background: #fff; }
+  .dm-consult-bar { position: static; background: #fff; color: #000; border-bottom: 2px solid #000; }
+  .dm-detail > .dm-detail-body, details[open] > .dm-detail-body { display: block; }
+  details { break-inside: avoid; }
+  .dm-essential, .dm-alert-box { break-inside: avoid; }
+}
+
+/* Bouton + désactivé (module de scan pas encore branché) */
+.dm-card-add.is-disabled { background: var(--dm-line); color: var(--dm-muted); cursor: not-allowed; }
+
+/* Consultation : traitements et rendez-vous venant du module Rappels & visites */
+.dm-h3 { font-size: 1.05em; color: var(--dm-navy); font-weight: 700; margin: 0 0 6px; }
+
+/* Dossier de qui (profils à charge), traitements des Rappels, accès de l'administration */
+.dm-owner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dm-owner label { margin: 0; font-weight: 600; color: var(--dm-navy); }
+.dm-owner select { max-width: 320px; }
+.dm-meds-rappels li i { color: #2F8F5B; }
+.dm-access { background: #f6f8fa; border: 1px solid #e3e9ee; border-radius: 10px; padding: 12px 16px; font-size: .92em; }
+.dm-access ul { padding-inline-start: 18px; margin-top: 4px; }

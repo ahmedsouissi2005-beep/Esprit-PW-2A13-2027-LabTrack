@@ -17,6 +17,17 @@ return [
     'set_lang'     => ['AuthController', 'changeLang'],
     'avatar'       => ['AuthController', 'avatar'],      // photo de profil (servie par PHP)
 
+    // ---------------- DOSSIER MÉDICAL (Fatma) ----------------
+    'dossier'               => ['DossierController', 'index'],         // page principale
+    'dossier_edit'          => ['DossierController', 'editDossier'],   // créer / modifier l'essentiel
+    'dossier_delete'        => ['DossierController', 'deleteDossier'], // POST
+    'dossier_entry'         => ['DossierController', 'entryForm'],     // ajouter (sans id) / modifier (?id=)
+    'dossier_entry_delete'  => ['DossierController', 'deleteEntry'],   // POST
+    'dossier_analysis'      => ['DossierController', 'analysis'],      // évolution d'une analyse
+    'dossier_consult_start' => ['DossierController', 'consultStart'],  // POST : active le mode consultation
+    'dossier_consult'       => ['DossierController', 'consult'],       // vue médecin en lecture seule
+    'dossier_consult_exit'  => ['DossierController', 'consultExit'],   // POST : sortie (mot de passe)
+
     // ---------------- RAPPELS & VISITES ----------------
     'rappels'       => ['RappelController', 'home'],              // aujourd'hui, médicaments, rendez-vous, historique (?tab=)
     'rappel_form'   => ['RappelController', 'reminderForm'],      // rappel de médicament : ajout / modification (?id=)
@@ -52,6 +63,12 @@ return [
     'admin_user_form' => ['AdminController', 'userForm'], // ajout (sans id) ou modification (?id=)
     'admin_role'   => ['AdminController', 'updateRole'],
     'admin_delete' => ['AdminController', 'deleteUser'],
+    'admin_dossiers'       => ['AdminDossierController', 'dossiers'],      // dossiers médicaux : liste, recherche, filtres
+    'admin_dossier'        => ['AdminDossierController', 'dossierView'],   // un dossier et ses entrées
+    'admin_dossier_form'   => ['AdminDossierController', 'dossierForm'],   // ajout (sans id) / modification
+    'admin_dossier_delete' => ['AdminDossierController', 'dossierDelete'], // POST
+    'admin_entry_form'     => ['AdminDossierController', 'entryForm'],     // ajout (?dossier_id=) / modification (?id=)
+    'admin_entry_delete'   => ['AdminDossierController', 'entryDelete'],   // POST
     'admin_rappels'       => ['RappelController', 'admin'],          // rappels et rendez-vous : chiffres globaux
     'admin_families'      => ['FamilyController', 'adminFamilies'],   // familles : liste, recherche, statistiques
     'admin_family'        => ['FamilyController', 'adminFamily'],     // membres d'une famille (sans données de santé)

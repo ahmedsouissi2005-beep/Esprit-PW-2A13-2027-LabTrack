@@ -152,6 +152,7 @@ return [
     'fam_card_contact'      => 'Emergency contact',
     'fam_card_contact_ph'   => 'E.g. Ahmed (son) 20 123 456',
     'fam_card_foot'         => 'LabTrack · information entered by the patient or their family',
+    'fam_card_from_dossier' => 'Empty fields completed from the person\'s medical record.',
     'fam_card_edit'         => 'Edit the emergency card',
     'fam_card_readonly'     => 'Only this member (or the manager / a caregiver for a dependent profile) can edit this card.',
     'fam_btn_print'         => 'Print / PDF',

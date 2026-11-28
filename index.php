@@ -59,6 +59,8 @@ require_once __DIR__ . '/controllers/AuthController.php';
 require_once __DIR__ . '/controllers/AdminController.php';
 require_once __DIR__ . '/controllers/FamilyController.php';
 require_once __DIR__ . '/controllers/RappelController.php';
+require_once __DIR__ . '/controllers/DossierController.php';        // module Dossier médical (Fatma)
+require_once __DIR__ . '/controllers/AdminDossierController.php';
 
 // Base créée avec une ancienne version de database.sql : répare la table utilisateur
 // (avant toute requête qui l'utilise). Vérifié une fois par session.
@@ -87,6 +89,9 @@ if (!isset($routes[$page])) {
     echo '404 - Page not found';
     exit;
 }
+
+// Dossier médical : tant que le mode consultation est actif, seules ses pages sont accessibles
+DossierController::enforceConsultationMode($page);
 
 [$controllerClass, $method] = $routes[$page];
 $controller = new $controllerClass();
