@@ -80,3 +80,17 @@ CREATE TABLE IF NOT EXISTS campagne_sante (
     date_debut DATE NOT NULL,
     date_fin   DATE NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- Accord avec le module "Dossier médical" (Fatma) pour le SCAN DE BILAN (Ismail)
+-- ------------------------------------------------------------
+-- 1. Nom de la route du scan dans config/routes.php : 'scan_bilan'
+--    (DossierController::SCAN_PAGE). Dès qu'elle existe, les boutons « Scanner un bilan » du
+--    dossier y mènent, et la saisie manuelle des analyses est désactivée automatiquement.
+-- 2. Chaque résultat lu sur un bilan est enregistré dans entree_medicale (une ligne par analyse) :
+--      dossier_id = le dossier du patient (dossier_medical.user_id ou .membre_id),
+--      type = 'analyse', titre = nom de l'analyse ("Glycémie à jeun"), date_entree = date du bilan,
+--      valeur, unite ("g/L"), ref_min / ref_max = plage normale imprimée sur le bilan.
+--    Le dossier crée alors seul : graphique d'évolution, tendance, alerte « hors norme »,
+--    et l'Espace famille prévient les aidants (consentement « Analyses »).
+-- 3. Si le patient n'a pas encore de dossier, le créer d'abord (INSERT INTO dossier_medical (user_id) VALUES (...)).

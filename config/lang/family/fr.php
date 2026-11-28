@@ -161,6 +161,7 @@ return [
     'fam_card_contact'      => 'Contact d’urgence',
     'fam_card_contact_ph'   => 'Ex : Ahmed (fils) 20 123 456',
     'fam_card_foot'         => 'LabTrack · informations saisies par le patient ou sa famille',
+    'fam_card_from_dossier' => 'Cases vides complétées avec le dossier médical de la personne.',
     'fam_card_edit'         => 'Modifier la carte d’urgence',
     'fam_card_readonly'     => 'Seul ce membre (ou le gestionnaire / un aidant pour un profil à charge) peut modifier cette carte.',
     'fam_btn_print'         => 'Imprimer / PDF',

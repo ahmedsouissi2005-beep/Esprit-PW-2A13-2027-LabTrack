@@ -427,6 +427,10 @@ class FamilyController extends Controller
         }
 
         $card = $card ?? $this->findCard($member);
+        // Les cases vides de la carte sont complétées par le dossier médical (compte ou profil à charge)
+        $card = $member->isDependent()
+            ? $this->withDossierFallback($card, null, $member->getId())
+            : $this->withDossierFallback($card, (int) $member->getUserId(), null);
         $publicUrl = !empty($card['token']) ? $this->publicCardUrl($card['token']) : null;
         $this->renderFront('family_card', [
             'pageTitle'   => $this->t['fam_card_title'] . ' - ' . $member->getNom(),
@@ -463,6 +467,10 @@ class FamilyController extends Controller
             );
             $stmt->execute(['t' => $token]);
             $card = $stmt->fetch() ?: null;
+        }
+        if ($card) {
+            $card = $this->withDossierFallback($card, $card['user_id'] !== null ? (int) $card['user_id'] : null,
+                $card['membre_id'] !== null ? (int) $card['membre_id'] : null);
         }
         if (!$card) {
             http_response_code(404);
@@ -803,7 +811,7 @@ class FamilyController extends Controller
             return $errors;
         }
         $values['g'] = $values['g'] !== '' ? $values['g'] : null;
-        if ($card) {
+        if ($card && !empty($card['id'])) {
             $stmt = $this->db->prepare(
                 'UPDATE fiche_urgence SET groupe_sanguin = :g, allergies = :al, maladies = :ma, traitements = :tr,
                         contact_urgence = :co WHERE id = :id'
@@ -837,6 +845,51 @@ class FamilyController extends Controller
         $stmt = $this->db->prepare("SELECT * FROM fiche_urgence WHERE $col = :v LIMIT 1");
         $stmt->execute(['v' => $val]);
         return $stmt->fetch() ?: null;
+    }
+
+    /**
+     * Module Dossier médical (Fatma) : l'essentiel saisi dans le dossier (groupe sanguin, allergies,
+     * maladies chroniques, contact d'urgence) remplit les cases VIDES de la carte d'urgence d'un
+     * compte. La personne n'a pas à tout saisir deux fois. Retourne la carte complétée
+     * (clé from_dossier = vrai si au moins une case vient du dossier), ou la carte telle quelle.
+     */
+    private function withDossierFallback(?array $card, ?int $userId, ?int $membreId = null): ?array
+    {
+        if (!$this->hasTable('dossier_medical') || ($userId === null && $membreId === null)) {
+            return $card;
+        }
+        // Dossier d'un profil à charge (membre_id) si la colonne existe (dossiers des profils à charge)
+        [$col, $val] = $membreId !== null ? ['membre_id', $membreId] : ['user_id', $userId];
+        if ($col === 'membre_id' && !$this->scalar("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+                AND table_name = 'dossier_medical' AND column_name = 'membre_id'")) {
+            return $card;
+        }
+        $stmt = $this->db->prepare(
+            "SELECT groupe_sanguin, allergies, maladies_chroniques, contact_urgence_nom, contact_urgence_tel
+             FROM dossier_medical WHERE $col = :u LIMIT 1"
+        );
+        $stmt->execute(['u' => $val]);
+        $d = $stmt->fetch();
+        if (!$d) {
+            return $card;
+        }
+        $contact = trim((string) $d['contact_urgence_nom'] . ' ' . (string) $d['contact_urgence_tel']);
+        $fromDossier = [
+            'groupe_sanguin'  => $d['groupe_sanguin'],
+            'allergies'       => $d['allergies'],
+            'maladies'        => $d['maladies_chroniques'],
+            'contact_urgence' => $contact !== '' ? $contact : null,
+        ];
+        $card = $card ?? ['id' => null, 'user_id' => $userId, 'membre_id' => $membreId, 'traitements' => null, 'token' => null, 'updated_at' => null];
+        foreach ($fromDossier as $field => $value) {
+            if (($card[$field] ?? null) === null || trim((string) $card[$field]) === '') {
+                if ($value !== null && trim((string) $value) !== '') {
+                    $card[$field] = $value;
+                    $card['from_dossier'] = true;
+                }
+            }
+        }
+        return $card;
     }
 
     /** Adresse complète de la carte publique (encodée dans le QR code) */
@@ -1173,6 +1226,27 @@ class FamilyController extends Controller
                  WHERE $where AND hors_norme = 1 AND date_bilan >= CURDATE() - INTERVAL 7 DAY ORDER BY date_bilan DESC"
             );
             foreach ($stmt->fetchAll() as $row) {
+                $mid = $this->ownerMemberId($visible['analyses'], $row);
+                $alerts[] = ['level' => 'info', 'icon' => 'icofont-blood',
+                    'text' => sprintf($this->t['fam_alert_test'], $names[$mid] ?? '', $row['titre'])];
+            }
+        }
+        // Résultat d'analyse du Dossier médical (Fatma) hors norme ces 7 derniers jours : même
+        // consentement que les analyses (case "Analyses"), aidants et gestionnaire
+        if ($caring && $this->hasTable('entree_medicale')) {
+            // Dossiers des profils à charge : seulement si la colonne membre_id existe déjà
+            $hasMembre = $this->scalar("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+                AND table_name = 'dossier_medical' AND column_name = 'membre_id'") > 0;
+            $owners = $hasMembre ? $visible['analyses'] : ['users' => $visible['analyses']['users'], 'membres' => []];
+            $where = $this->ownerWhere($owners, 'd') ?? '0 = 1';
+            $rows = $this->db->query(
+                "SELECT d.user_id, " . ($hasMembre ? 'd.membre_id' : 'NULL AS membre_id') . ", e.titre, e.date_entree
+                 FROM entree_medicale e JOIN dossier_medical d ON d.id = e.dossier_id
+                 WHERE $where AND e.type = 'analyse' AND e.valeur IS NOT NULL AND e.date_entree >= CURDATE() - INTERVAL 7 DAY
+                   AND ((e.ref_min IS NOT NULL AND e.valeur < e.ref_min) OR (e.ref_max IS NOT NULL AND e.valeur > e.ref_max))
+                 ORDER BY e.date_entree DESC LIMIT 10"
+            )->fetchAll();
+            foreach ($rows as $row) {
                 $mid = $this->ownerMemberId($visible['analyses'], $row);
                 $alerts[] = ['level' => 'info', 'icon' => 'icofont-blood',
                     'text' => sprintf($this->t['fam_alert_test'], $names[$mid] ?? '', $row['titre'])];

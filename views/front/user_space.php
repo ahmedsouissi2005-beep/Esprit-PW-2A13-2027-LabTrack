@@ -9,7 +9,7 @@ $modules = [
     ['mod_analyses', 'icofont-blood'],
     ['mod_rappels', 'icofont-pills', 'rappels'],
     ['mod_infos', 'icofont-newspaper'],
-    ['mod_dossier', 'icofont-file-document'],
+    ['mod_dossier', 'icofont-file-document', 'dossier'],
     ['mod_etsi', 'icofont-chart-growth'],
     ['mod_famille', 'icofont-users-alt-4', 'family'], // 3e valeur : page du module quand il est disponible
 ];
