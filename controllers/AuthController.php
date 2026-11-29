@@ -164,7 +164,8 @@ class AuthController extends Controller
         // Liste blanche des pages de retour : pas de redirection libre
         $allowedBack = ['home', 'login', 'register', 'forgot_password', 'reset_password', 'dashboard', 'profile', 'admin', 'admin_users',
             'family', 'family_view', 'family_member', 'family_card', 'urgence', 'rappels', 'rappel_form', 'rdv_form', 'rappels_print',
-            'dossier', 'dossier_edit', 'dossier_entry', 'admin_dossiers'];
+            'dossier', 'dossier_edit', 'dossier_entry', 'admin_dossiers',
+            'analyses', 'scan_bilan', 'analyse_bilan', 'analyse_compare', 'admin_analyses'];
         $back = in_array($_POST['back'] ?? '', $allowedBack, true) ? $_POST['back'] : 'home';
         // Paramètres de la page d'origine (famille, onglet, membre, mois...) : chacun revérifié
         parse_str((string) ($_POST['back_query'] ?? ''), $query);

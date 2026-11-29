@@ -94,3 +94,6 @@ CREATE TABLE IF NOT EXISTS campagne_sante (
 --    Le dossier crée alors seul : graphique d'évolution, tendance, alerte « hors norme »,
 --    et l'Espace famille prévient les aidants (consentement « Analyses »).
 -- 3. Si le patient n'a pas encore de dossier, le créer d'abord (INSERT INTO dossier_medical (user_id) VALUES (...)).
+-- 4. Fait par le module Analyses (AnalyseController::syncDossier) : les notes de ces lignes commencent
+--    par "[Bilan #<id>]". Elles sont remplacées quand le bilan est modifié, supprimées avec lui, et
+--    l'Espace famille ne les signale pas une deuxième fois (l'alerte bilan_sanguin suffit).
