@@ -334,3 +334,72 @@ INSERT IGNORE INTO utilisateur (nom, email, code, password, role, langue) VALUES
 -- ------------------------------------------------------------
 -- UPDATE utilisateur SET role = 'patient' WHERE role = 'medecin';
 -- ALTER TABLE utilisateur MODIFY role ENUM('patient', 'admin') NOT NULL DEFAULT 'patient';
+
+-- ============================================================
+-- ANALYSES SANGUINES (Ismail)
+-- Tables aussi créées automatiquement au premier usage (AnalyseController::ensureTables).
+-- Placées en fin de fichier : elles utilisent utilisateur et famille_membre (Espace famille).
+-- Chaque résultat est aussi copié dans entree_medicale (Dossier médical) avec "[Bilan #id]" dans
+-- les notes : accord décrit dans docs/family_modules_contract.sql.
+-- ============================================================
+
+-- ENTITÉ 1 : bilan_sanguin - un compte rendu de laboratoire, pour un compte (user_id) OU un
+-- profil à charge (membre_id). hors_norme = au moins un résultat hors de sa plage (lu par l'Espace famille).
+-- fichier : nom aléatoire de la photo / du PDF dans storage/bilans (dossier fermé au web).
+CREATE TABLE IF NOT EXISTS bilan_sanguin (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    user_id     INT NULL,
+    membre_id   INT NULL,
+    titre       VARCHAR(150) NOT NULL,
+    date_bilan  DATE NOT NULL,
+    hors_norme  TINYINT(1) NOT NULL DEFAULT 0,
+    laboratoire VARCHAR(120) NULL DEFAULT NULL,
+    notes       VARCHAR(1000) NULL DEFAULT NULL,
+    fichier     VARCHAR(64) NULL DEFAULT NULL,
+    created_by  INT NULL,
+    created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_bilan_owner (user_id, membre_id, date_bilan),
+    CONSTRAINT fk_bilan_user FOREIGN KEY (user_id) REFERENCES utilisateur(id) ON DELETE CASCADE,
+    CONSTRAINT fk_bilan_membre FOREIGN KEY (membre_id) REFERENCES famille_membre(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ENTITÉ 2 : bilan_resultat (liée à bilan_sanguin : 1 bilan -> N résultats)
+-- code = clé du catalogue config/analytes.php ('glycemie', 'tsh'...), NULL pour une analyse hors catalogue.
+CREATE TABLE IF NOT EXISTS bilan_resultat (
+    id        INT AUTO_INCREMENT PRIMARY KEY,
+    bilan_id  INT NOT NULL,
+    code      VARCHAR(30) NULL DEFAULT NULL,
+    nom       VARCHAR(120) NOT NULL,
+    valeur    DECIMAL(12,3) NOT NULL,
+    unite     VARCHAR(20) NOT NULL,
+    ref_min   DECIMAL(12,3) NULL DEFAULT NULL,
+    ref_max   DECIMAL(12,3) NULL DEFAULT NULL,
+    KEY idx_resultat_code (code),
+    CONSTRAINT fk_resultat_bilan FOREIGN KEY (bilan_id) REFERENCES bilan_sanguin(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Assistant IA (Google Gemini, offre gratuite) - facultatif : sans clé d'API (config/ai.local.php), il reste éteint.
+-- bilan_ia : explications et réponses de l'IA, gardées avec le bilan (supprimées si ses résultats changent).
+CREATE TABLE IF NOT EXISTS bilan_ia (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    bilan_id   INT NOT NULL,
+    user_id    INT NULL,
+    langue     CHAR(2) NOT NULL,
+    question   VARCHAR(300) NULL DEFAULT NULL,
+    reponse    TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_ia_bilan (bilan_id, created_at),
+    CONSTRAINT fk_ia_bilan FOREIGN KEY (bilan_id) REFERENCES bilan_sanguin(id) ON DELETE CASCADE,
+    CONSTRAINT fk_ia_user FOREIGN KEY (user_id) REFERENCES utilisateur(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ia_appel : journal des appels à l'IA (limite de 20 par compte et par jour, chiffres du backoffice).
+CREATE TABLE IF NOT EXISTS ia_appel (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    user_id    INT NULL,
+    type       ENUM('lecture','explication','question') NOT NULL,
+    reussi     TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_appel_user (user_id, created_at),
+    CONSTRAINT fk_appel_user FOREIGN KEY (user_id) REFERENCES utilisateur(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -28,6 +28,17 @@ return [
     'dossier_consult'       => ['DossierController', 'consult'],       // vue médecin en lecture seule
     'dossier_consult_exit'  => ['DossierController', 'consultExit'],   // POST : sortie (mot de passe)
 
+    // ---------------- ANALYSES SANGUINES (Ismail) ----------------
+    'analyses'        => ['AnalyseController', 'index'],    // dernières valeurs, bilans, comparaison
+    'scan_bilan'      => ['AnalyseController', 'scan'],     // lire un compte rendu (coller le texte) ; ?manual=1 : saisie à la main
+    'analyse_save'    => ['AnalyseController', 'save'],     // POST : enregistrer après vérification (nouveau ou ?id=)
+    'analyse_bilan'   => ['AnalyseController', 'show'],     // un bilan expliqué (?id=)
+    'analyse_edit'    => ['AnalyseController', 'edit'],     // modifier un bilan (?id=)
+    'analyse_delete'  => ['AnalyseController', 'delete'],   // POST
+    'analyse_compare' => ['AnalyseController', 'compare'],  // comparer deux bilans (?a=&b=)
+    'analyse_file'    => ['AnalyseController', 'file'],     // photo / PDF joint (servi par PHP après contrôle)
+    'analyse_ai'      => ['AnalyseController', 'aiAsk'],    // POST : l'assistant IA explique le bilan ou répond à une question
+
     // ---------------- RAPPELS & VISITES ----------------
     'rappels'       => ['RappelController', 'home'],              // aujourd'hui, médicaments, rendez-vous, historique (?tab=)
     'rappel_form'   => ['RappelController', 'reminderForm'],      // rappel de médicament : ajout / modification (?id=)
@@ -69,6 +80,7 @@ return [
     'admin_dossier_delete' => ['AdminDossierController', 'dossierDelete'], // POST
     'admin_entry_form'     => ['AdminDossierController', 'entryForm'],     // ajout (?dossier_id=) / modification (?id=)
     'admin_entry_delete'   => ['AdminDossierController', 'entryDelete'],   // POST
+    'admin_analyses'       => ['AnalyseController', 'admin'],              // analyses sanguines : chiffres seulement
     'admin_rappels'       => ['RappelController', 'admin'],          // rappels et rendez-vous : chiffres globaux
     'admin_families'      => ['FamilyController', 'adminFamilies'],   // familles : liste, recherche, statistiques
     'admin_family'        => ['FamilyController', 'adminFamily'],     // membres d'une famille (sans données de santé)

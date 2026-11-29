@@ -1232,7 +1232,8 @@ class FamilyController extends Controller
             }
         }
         // Résultat d'analyse du Dossier médical (Fatma) hors norme ces 7 derniers jours : même
-        // consentement que les analyses (case "Analyses"), aidants et gestionnaire
+        // consentement que les analyses (case "Analyses"), aidants et gestionnaire. Les lignes
+        // copiées d'un bilan sanguin ("[Bilan #id]") sont déjà signalées par l'alerte ci-dessus.
         if ($caring && $this->hasTable('entree_medicale')) {
             // Dossiers des profils à charge : seulement si la colonne membre_id existe déjà
             $hasMembre = $this->scalar("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
@@ -1243,6 +1244,7 @@ class FamilyController extends Controller
                 "SELECT d.user_id, " . ($hasMembre ? 'd.membre_id' : 'NULL AS membre_id') . ", e.titre, e.date_entree
                  FROM entree_medicale e JOIN dossier_medical d ON d.id = e.dossier_id
                  WHERE $where AND e.type = 'analyse' AND e.valeur IS NOT NULL AND e.date_entree >= CURDATE() - INTERVAL 7 DAY
+                   AND (e.notes IS NULL OR e.notes NOT LIKE '[Bilan #%')
                    AND ((e.ref_min IS NOT NULL AND e.valeur < e.ref_min) OR (e.ref_max IS NOT NULL AND e.valeur > e.ref_max))
                  ORDER BY e.date_entree DESC LIMIT 10"
             )->fetchAll();

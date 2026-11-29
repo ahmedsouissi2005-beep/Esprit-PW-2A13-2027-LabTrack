@@ -15,4 +15,8 @@ node_modules/
 .env
 config/database.local.php
 config/mail.local.php
+config/ai.local.php
 storage/mails/
+
+# Bilans sanguins joints par les patients (données de santé) : jamais dans Git
+storage/bilans/
