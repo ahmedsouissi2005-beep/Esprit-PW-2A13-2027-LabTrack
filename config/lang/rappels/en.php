@@ -292,5 +292,8 @@ return [
     'rap_admin_err_rdv_missing' => 'Appointment not found for this owner.',
     'rap_admin_msg_rdv_saved' => 'Appointment saved.',
     'rap_admin_msg_rdv_deleted' => 'Appointment deleted.',
+    'rap_admin_confirm_reminder' => 'Delete this medicine and all its doses?',
+    'rap_admin_confirm_intake' => 'Delete this dose?',
+    'rap_admin_confirm_rdv' => 'Delete this appointment?',
     'rap_admin_err_db' => 'This operation is not possible: check the data and duplicates.',
 ];

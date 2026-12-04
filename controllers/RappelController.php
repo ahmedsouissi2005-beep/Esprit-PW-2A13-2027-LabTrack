@@ -655,7 +655,7 @@ class RappelController extends Controller
             'reminders'=>$reminders,'intakes'=>$intakes,'appointments'=>$appointments,'editReminder'=>$editReminder,'editIntake'=>$editIntake,'editAppointment'=>$editAppointment,
             'databaseName'=>(string)$this->db->query('SELECT DATABASE()')->fetchColumn(),
             'stats'=>['reminders'=>$count('SELECT COUNT(*) FROM rappel_medicament WHERE date_fin IS NULL OR date_fin >= CURDATE()'),'upcoming'=>$count("SELECT COUNT(*) FROM rendez_vous WHERE statut='prevu' AND date_rdv>=NOW()"),'dependents'=>$count('SELECT COUNT(DISTINCT membre_id) FROM rappel_medicament WHERE membre_id IS NOT NULL'),'sent'=>$count('SELECT COUNT(*) FROM rendez_vous WHERE rappel_envoye=1'),'adherence'=>$planned > 0 ? min(100,(int)round($taken*100/$planned)) : 0]
-        ]);
+        ], 'rappels_admin_scripts');
     }
 
     // ==============================================================

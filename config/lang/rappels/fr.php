@@ -301,5 +301,8 @@ return [
     'rap_admin_err_rdv_missing' => 'Rendez-vous introuvable pour ce propriétaire.',
     'rap_admin_msg_rdv_saved' => 'Rendez-vous enregistré.',
     'rap_admin_msg_rdv_deleted' => 'Rendez-vous supprimé.',
+    'rap_admin_confirm_reminder' => 'Supprimer ce médicament et toutes ses prises ?',
+    'rap_admin_confirm_intake' => 'Supprimer cette prise ?',
+    'rap_admin_confirm_rdv' => 'Supprimer ce rendez-vous ?',
     'rap_admin_err_db' => 'Opération impossible : vérifiez les données et les doublons.',
 ];
