@@ -205,6 +205,7 @@ return [
     'an_admin_ai_title'     => 'AI assistant (Google Gemini, free)',
     'an_admin_ai_on'        => 'On',
     'an_admin_ai_limit'     => '%d requests per account per day.',
+    'an_admin_ai_keys'      => 'API keys: %d configured, %d available now (an exhausted key comes back the next day).',
     'an_admin_ai_off'       => 'Off',
     'an_admin_ai_off_help'  => 'To turn it on: create a free key on aistudio.google.com, copy config/ai.example.php to config/ai.local.php and paste the key in it.',
     'an_admin_ai_reads'     => 'Reports read this month',

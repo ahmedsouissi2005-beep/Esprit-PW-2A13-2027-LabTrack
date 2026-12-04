@@ -205,6 +205,7 @@ return [
     'an_admin_ai_title'     => 'المساعد الذكي (Google Gemini، مجاني)',
     'an_admin_ai_on'        => 'مفعّل',
     'an_admin_ai_limit'     => '%d طلبات لكل حساب في اليوم.',
+    'an_admin_ai_keys'      => 'مفاتيح API: %d مُعدّة، %d متاحة الآن (المفتاح المستنفد يعود في اليوم التالي).',
     'an_admin_ai_off'       => 'غير مفعّل',
     'an_admin_ai_off_help'  => 'لتفعيله: أنشئ مفتاحاً مجانياً على aistudio.google.com، ثم انسخ config/ai.example.php باسم config/ai.local.php والصق فيه المفتاح.',
     'an_admin_ai_reads'     => 'تحاليل مقروءة هذا الشهر',
