@@ -121,8 +121,25 @@ CREATE TABLE IF NOT EXISTS famille_message (
     user_id    INT NOT NULL,
     contenu    TEXT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    -- « Supprimer pour tout le monde » : texte effacé, la discussion affiche « Ce message a été supprimé »
+    supprime_at  DATETIME NULL DEFAULT NULL,
+    supprime_par INT NULL DEFAULT NULL,
     CONSTRAINT fk_msg_famille FOREIGN KEY (famille_id) REFERENCES famille(id) ON DELETE CASCADE,
     CONSTRAINT fk_msg_user FOREIGN KEY (user_id) REFERENCES utilisateur(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- État de chaque message pour chaque destinataire (façon WhatsApp) :
+-- recu_at = distribué (✓✓ gris, il a ouvert l'espace famille), vu_at = vu (✓✓ bleu, onglet Messages),
+-- masque = 1 : « Supprimer pour moi » (le message disparaît seulement de sa discussion).
+CREATE TABLE IF NOT EXISTS famille_message_etat (
+    message_id INT NOT NULL,
+    user_id    INT NOT NULL,
+    recu_at    DATETIME NULL DEFAULT NULL,
+    vu_at      DATETIME NULL DEFAULT NULL,
+    masque     TINYINT(1) NOT NULL DEFAULT 0,
+    PRIMARY KEY (message_id, user_id),
+    CONSTRAINT fk_etat_msg FOREIGN KEY (message_id) REFERENCES famille_message(id) ON DELETE CASCADE,
+    CONSTRAINT fk_etat_user FOREIGN KEY (user_id) REFERENCES utilisateur(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Carte d'urgence : d'un compte (user_id) OU d'un profil à charge (membre_id).

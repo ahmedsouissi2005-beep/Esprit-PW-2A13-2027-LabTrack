@@ -17,6 +17,7 @@ $tabIcons = [
     'messages' => 'icofont-chat',
 ];
 $baseUrl = 'index.php?page=family_view&amp;id=' . $family->getId();
+$unreadMessages = $unreadMessages ?? 0;
 ?>
 <!DOCTYPE html>
 <html lang="<?= e($lang) ?>" dir="<?= $dir ?>">
@@ -49,6 +50,10 @@ $baseUrl = 'index.php?page=family_view&amp;id=' . $family->getId();
             <?php foreach ($tabIcons as $key => $icon): ?>
                 <a href="<?= $baseUrl ?>&amp;tab=<?= $key ?>" class="<?= $tab === $key ? 'active' : '' ?>" <?= $tab === $key ? 'aria-current="page"' : '' ?>>
                     <i class="<?= $icon ?>"></i><span><?= $t['fam_tab_' . $key] ?></span>
+                    <?php if ($key === 'messages'): ?>
+                        <span class="lt-unread" id="famTabDot" data-family="<?= $family->getId() ?>" <?= $tab !== 'messages' && $unreadMessages ? '' : 'hidden' ?>
+                              title="<?= e(sprintf($t['fam_msg_unread'], $unreadMessages)) ?>"><?= (int) $unreadMessages ?></span>
+                    <?php endif; ?>
                 </a>
             <?php endforeach; ?>
         </nav>

@@ -228,4 +228,29 @@ return [
     // Alerte de stock (module Rappels & visites)
     'fam_alert_stock' => '%s: %s, about %d day(s) of treatment left. Time to buy more.',
     'fam_alert_stock_out' => '%s: %s, the box is empty.',
+
+    // Discussion façon WhatsApp : coches et suppression pour moi / pour tout le monde
+    'fam_msg_unread' => '%d unread message(s)',
+    'fam_msg_options' => 'Message options',
+    'fam_msg_delete_me' => 'Delete for me',
+    'fam_msg_delete_all' => 'Delete for everyone',
+    'fam_confirm_delete_me' => 'Delete this message for you only? The others will still see it.',
+    'fam_confirm_delete_all' => 'Delete this message for everyone? Its text will be erased.',
+    'fam_msg_deleted_by_me' => 'You deleted this message.',
+    'fam_msg_deleted' => 'This message was deleted.',
+    'fam_msg_deleted_manager' => 'This message was deleted by the manager.',
+    'fam_err_delete_all' => 'You can delete for everyone only your own messages from the last 48 hours.',
+    'fam_msg_status_sent' => 'Sent',
+    'fam_msg_status_delivered' => 'Delivered',
+    'fam_msg_status_seen' => 'Seen',
+    'fam_msg_info_title' => 'Message info',
+    'fam_msg_info_seen' => 'seen %s',
+    'fam_msg_info_delivered' => 'delivered %s',
+    'fam_msg_info_waiting' => 'not delivered yet',
+    'fam_msg_info_nobody' => 'Nobody else was in the family when you wrote it.',
+    // Point rouge et notifications du navigateur
+    'fam_notify_btn' => 'Turn on notifications',
+    'fam_notify_on' => 'Notifications on',
+    'fam_notify_denied' => 'Notifications are blocked: allow them in the browser settings (icon left of the address).',
+    'fam_notify_title' => '%s · %s',
 ];

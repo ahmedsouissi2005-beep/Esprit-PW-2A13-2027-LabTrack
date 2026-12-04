@@ -241,4 +241,29 @@ return [
     // Alerte de stock (module Rappels & visites)
     'fam_alert_stock' => '%s : %s, environ %d jour(s) de traitement restant(s). Pensez à racheter.',
     'fam_alert_stock_out' => '%s : %s, la boîte est vide.',
+
+    // Discussion façon WhatsApp : coches et suppression pour moi / pour tout le monde
+    'fam_msg_unread' => '%d message(s) non lu(s)',
+    'fam_msg_options' => 'Options du message',
+    'fam_msg_delete_me' => 'Supprimer pour moi',
+    'fam_msg_delete_all' => 'Supprimer pour tout le monde',
+    'fam_confirm_delete_me' => 'Supprimer ce message pour vous seulement ? Les autres le verront toujours.',
+    'fam_confirm_delete_all' => 'Supprimer ce message pour tout le monde ? Son texte sera effacé.',
+    'fam_msg_deleted_by_me' => 'Vous avez supprimé ce message.',
+    'fam_msg_deleted' => 'Ce message a été supprimé.',
+    'fam_msg_deleted_manager' => 'Ce message a été supprimé par le gestionnaire.',
+    'fam_err_delete_all' => 'Vous pouvez supprimer pour tout le monde seulement vos messages des dernières 48 heures.',
+    'fam_msg_status_sent' => 'Envoyé',
+    'fam_msg_status_delivered' => 'Distribué',
+    'fam_msg_status_seen' => 'Vu',
+    'fam_msg_info_title' => 'Infos du message',
+    'fam_msg_info_seen' => 'vu le %s',
+    'fam_msg_info_delivered' => 'distribué le %s',
+    'fam_msg_info_waiting' => 'pas encore distribué',
+    'fam_msg_info_nobody' => 'Personne d’autre dans la famille quand vous l’avez écrit.',
+    // Point rouge et notifications du navigateur
+    'fam_notify_btn' => 'Activer les notifications',
+    'fam_notify_on' => 'Notifications activées',
+    'fam_notify_denied' => 'Notifications bloquées : autorisez-les dans les réglages du navigateur (icône à gauche de l’adresse).',
+    'fam_notify_title' => '%s · %s',
 ];

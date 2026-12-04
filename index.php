@@ -30,7 +30,11 @@ if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity'] > 
     session_destroy();
     session_start();
 }
-$_SESSION['last_activity'] = time();
+// La vérification des nouveaux messages de la famille (en arrière-plan, toutes les 15 s) ne compte pas
+// comme une activité : sinon la session ne s'arrêterait jamais tant qu'un onglet reste ouvert.
+if (($_GET['page'] ?? '') !== 'family_unread') {
+    $_SESSION['last_activity'] = time();
+}
 
 // --------------------------------------------------------------
 // 3. En-têtes HTTP de sécurité

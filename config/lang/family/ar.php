@@ -228,4 +228,29 @@ return [
     // Alerte de stock (module Rappels & visites)
     'fam_alert_stock' => '%s: %s، تبقى حوالي %d يوم من العلاج. حان وقت الشراء.',
     'fam_alert_stock_out' => '%s: %s، العلبة فارغة.',
+
+    // Discussion façon WhatsApp : coches et suppression pour moi / pour tout le monde
+    'fam_msg_unread' => '%d رسالة غير مقروءة',
+    'fam_msg_options' => 'خيارات الرسالة',
+    'fam_msg_delete_me' => 'حذف لديّ',
+    'fam_msg_delete_all' => 'حذف لدى الجميع',
+    'fam_confirm_delete_me' => 'حذف هذه الرسالة لديك فقط؟ سيظل الآخرون يرونها.',
+    'fam_confirm_delete_all' => 'حذف هذه الرسالة لدى الجميع؟ سيُمحى نصها.',
+    'fam_msg_deleted_by_me' => 'لقد حذفت هذه الرسالة.',
+    'fam_msg_deleted' => 'تم حذف هذه الرسالة.',
+    'fam_msg_deleted_manager' => 'حذف المسؤول هذه الرسالة.',
+    'fam_err_delete_all' => 'يمكنك الحذف لدى الجميع لرسائلك فقط خلال آخر 48 ساعة.',
+    'fam_msg_status_sent' => 'أُرسلت',
+    'fam_msg_status_delivered' => 'وصلت',
+    'fam_msg_status_seen' => 'شوهدت',
+    'fam_msg_info_title' => 'معلومات الرسالة',
+    'fam_msg_info_seen' => 'شوهدت في %s',
+    'fam_msg_info_delivered' => 'وصلت في %s',
+    'fam_msg_info_waiting' => 'لم تصل بعد',
+    'fam_msg_info_nobody' => 'لم يكن أحد آخر في العائلة عند كتابتها.',
+    // Point rouge et notifications du navigateur
+    'fam_notify_btn' => 'تفعيل الإشعارات',
+    'fam_notify_on' => 'الإشعارات مفعّلة',
+    'fam_notify_denied' => 'الإشعارات محظورة: اسمح بها من إعدادات المتصفح (الرمز يسار العنوان).',
+    'fam_notify_title' => '%s · %s',
 ];

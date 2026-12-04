@@ -10,3 +10,6 @@
 <script src="assets/front/js/script.js"></script>
 <script src="<?= e(asset('assets/front/js/labtrack.js')) ?>"></script>
 <script src="<?= e(asset('assets/js/form-validation.js')) ?>"></script>
+<?php if (!empty($_SESSION['user_id'])): ?>
+<script src="<?= e(asset('assets/front/js/family-notify.js')) ?>" defer></script>
+<?php endif; ?>

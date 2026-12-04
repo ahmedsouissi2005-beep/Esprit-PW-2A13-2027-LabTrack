@@ -89,6 +89,9 @@ $roleBadge = ['manager' => 'lt-fam-role-manager', 'caregiver' => 'lt-fam-role-ca
                             <strong><?= e($f['nom']) ?></strong>
                             <small><?= sprintf($t['fam_members_count'], (int) $f['nb_membres']) ?></small>
                         </span>
+                        <?php if (!empty($unread[(int) $f['id']])): ?>
+                            <span class="lt-unread" title="<?= e(sprintf($t['fam_msg_unread'], $unread[(int) $f['id']])) ?>"><i class="icofont-chat"></i> <?= (int) $unread[(int) $f['id']] ?></span>
+                        <?php endif; ?>
                         <span class="lt-fam-role <?= $roleBadge[$f['role']] ?? '' ?>"><?= $t['fam_role_' . $f['role']] ?></span>
                         <i class="icofont-simple-right"></i>
                     </a>

@@ -12,7 +12,7 @@ One person follows the health of the whole family from one account, and **each a
 | 4 | **Roles**: manager (invites, removes, dependents), caregiver (helps dependents, gets alerts), member (sees what is shared). Giving "manager" to someone transfers the role | Members tab |
 | 5 | **Dependent profiles**: child or elder without an account. Later linked to their own account with an invitation (they take over the profile and choose what they share) | `?page=family_member` |
 | 6 | **Dashboard**: one card per member (next appointment, today's medicines, what they share) | Overview tab |
-| 7 | **Messages**: private family chat | Messages tab |
+| 7 | **Messages**: private family chat, WhatsApp style: ✓ sent, ✓✓ delivered (the person has LabTrack open), blue ✓✓ seen by everyone, message info per person; ⋮ menu "Delete for me" / "Delete for everyone" (author for 48 h, manager always; the text is erased); updates by itself every 4 s; red dot on the Famille menu and Messages tab, page title "(2) …" and browser notification (after 🔔 permission) for new messages | Messages tab, menu |
 | 8 | **Gentle alerts**: medicine not ticked yet, appointment within 48 h, out-of-range test result, pending invitations | Overview tab |
 | 9 | **Emergency card + QR code**: blood group, allergies, diseases, treatments, emergency contact. Print / PDF. The QR code opens a public page with **only** this information; it can be renewed or disabled | `?page=family_card`, `?page=urgence&t=…` |
 | 10 | **Statistics**: medicines taken vs missed over 7 days, per member | Statistics tab |
@@ -28,6 +28,7 @@ One person follows the health of the whole family from one account, and **each a
 - **QR code**: 128-bit random token (`random_bytes(16)`), page `noindex` and `no-referrer`, can be renewed (old QR stops working) or disabled. The QR code is generated in PHP as SVG (`config/QrCode.php`), with no external library or script, so it is compatible with the site's CSP.
 - **Usual protections**: prepared statements, `e()` on every output, CSRF token on every POST form, PHP + JS validation, messages in 3 languages.
 - **Admin**: sees family names, members and roles, never blood tests, medicines, appointments, emergency cards or message contents.
+- **Chat**: only the family's accounts read it; "delete for everyone" erases the text in the database; the background check for new messages (`family_unread`, every 15 s) does not extend the 30-minute session, and the chat's own refresh stops after 10 minutes without activity; notifications only after the person clicks 🔔 (browser permission).
 
 ## Data needed from the other modules
 
@@ -49,7 +50,7 @@ You can add any other columns. Just keep these names, or tell Ahmed if you need 
 
 ## Tables of the module
 
-`famille`, `famille_membre`, `famille_invitation`, `famille_message`, `fiche_urgence`, `famille_tentative`. They are in `database.sql` and are also created automatically the first time the Family page is opened (`FamilyController::ensureTables()`).
+`famille`, `famille_membre`, `famille_invitation`, `famille_message` (+ `supprime_at`, `supprime_par`), `famille_message_etat` (delivered / seen / deleted for me, per person), `fiche_urgence`, `famille_tentative`. They are in `database.sql` and are also created automatically the first time the Family page is opened (`FamilyController::ensureTables()`).
 
 ## Test it quickly
 

@@ -75,6 +75,7 @@ return [
     'family_delete'      => ['FamilyController', 'deleteFamily'],
     'family_message'     => ['FamilyController', 'postMessage'],
     'family_message_delete' => ['FamilyController', 'deleteMessage'],
+    'family_unread'      => ['FamilyController', 'unreadJson'],       // GET JSON : point rouge + notification (toutes les 15 s)
     'family_card'        => ['FamilyController', 'emergencyCard'],    // carte d'urgence + QR code
     'urgence'            => ['FamilyController', 'publicCard'],       // page ouverte par le QR code (?t=jeton)
     'family_ai_summary'  => ['FamilyController', 'aiSummary'],        // POST : résumé de la semaine par l'IA (gestionnaire, aidants)

@@ -48,6 +48,8 @@ class FamilyController extends Controller
     private const MAX_MEMBERS = 15;
     private const TEXT_MAX = 500;
     private const MESSAGE_MAX = 1000;
+    /** Comme WhatsApp : l'auteur peut supprimer « pour tout le monde » pendant 48 h (le gestionnaire, toujours) */
+    private const DELETE_FOR_ALL_HOURS = 48;
 
     /** Couleur de chaque membre dans le calendrier et les statistiques */
     public const COLORS = ['#2F8F5B', '#1E3A5F', '#C65D3B', '#8E5CB5', '#D49B1F', '#1F8A9E', '#B5487A', '#5C6F2E'];
@@ -65,6 +67,7 @@ class FamilyController extends Controller
         $this->db = Database::getConnexion();
         $this->t  = AuthController::loadTranslations();
         $this->ensureTables();
+        $this->ensureChatTables();
     }
 
     // ==============================================================
@@ -104,10 +107,12 @@ class FamilyController extends Controller
             }
         }
 
+        $this->markDelivered($userId);
         $this->renderFront('family', [
             'pageTitle'   => $this->t['fam_title'] . ' - LabTrack',
             'currentPage' => 'family',
             'families'    => $this->familiesOf($userId),
+            'unread'      => $this->unreadByFamily($userId),
             'invitations' => $this->invitationsFor($userId),
             'myTag'       => (string) $this->scalarString('SELECT code FROM utilisateur WHERE id = :id', ['id' => $userId]),
             'errors'      => $errors,
@@ -130,6 +135,11 @@ class FamilyController extends Controller
         $tab = in_array($_GET['tab'] ?? '', $tabs, true) ? $_GET['tab'] : 'overview';
         $members = $this->membersOf($familyId);
         $visible = $this->visibleOwners($members, $userId);
+        // Discussion : ouvrir l'espace famille = messages « distribués » ; l'onglet Messages = « vus »
+        $this->markDelivered($userId);
+        if ($tab === 'messages') {
+            $this->markSeen($familyId, $userId);
+        }
 
         $data = [
             'pageTitle'   => $family->getNom() . ' - LabTrack',
@@ -143,6 +153,7 @@ class FamilyController extends Controller
             'errors'      => $_SESSION['fam_errors'] ?? [],
             'old'         => $_SESSION['fam_old'] ?? [],
             'modules'     => $this->moduleStatus(),
+            'unreadMessages' => $this->unreadByFamily($userId)[$familyId] ?? 0,
         ];
         unset($_SESSION['fam_errors'], $_SESSION['fam_old']);
 
@@ -168,7 +179,7 @@ class FamilyController extends Controller
         } elseif ($tab === 'stats') {
             $data['stats'] = $this->medicationStats($members, $visible);
         } else {
-            $data['messages'] = $this->messagesOf($familyId);
+            $data['messages'] = $this->messagesOf($familyId, $userId, $myMember);
         }
         $this->renderFront('family_view', $data);
     }
@@ -372,21 +383,48 @@ class FamilyController extends Controller
         $this->redirect('family_view', 'id=' . $familyId . '&tab=messages');
     }
 
-    /** POST : supprimer un message (son auteur, ou le gestionnaire) */
+    /**
+     * POST : supprimer un message, comme WhatsApp.
+     *  - mode=me  : « Supprimer pour moi » : le message disparaît seulement de ma discussion (tout message) ;
+     *  - mode=all : « Supprimer pour tout le monde » : son auteur pendant 48 h, ou le gestionnaire (modération).
+     *    Le texte est effacé de la base ; les autres voient « Ce message a été supprimé ».
+     */
     public function deleteMessage(): void
     {
         $familyId = $this->postFamilyId();
         [, $myMember] = $this->requireMembership($familyId);
         if ($this->checkCsrf()) {
-            $sql = 'DELETE FROM famille_message WHERE id = :id AND famille_id = :f';
-            $params = ['id' => (int) ($_POST['message_id'] ?? 0), 'f' => $familyId];
-            if ($myMember->getRole() !== 'manager') {
-                $sql .= ' AND user_id = :u';
-                $params['u'] = $this->me();
+            $stmt = $this->db->prepare('SELECT id, user_id, created_at, supprime_at FROM famille_message WHERE id = :id AND famille_id = :f');
+            $stmt->execute(['id' => (int) ($_POST['message_id'] ?? 0), 'f' => $familyId]);
+            $msg = $stmt->fetch();
+            if ($msg && ($_POST['mode'] ?? '') === 'all') {
+                if ($this->canDeleteForAll($msg, $myMember)) {
+                    $this->db->prepare('UPDATE famille_message SET contenu = \'\', supprime_at = NOW(), supprime_par = :u WHERE id = :id')
+                        ->execute(['u' => $this->me(), 'id' => (int) $msg['id']]);
+                } else {
+                    AuthController::setFlash('error', 'fam_err_delete_all');
+                }
+            } elseif ($msg) {
+                $this->db->prepare(
+                    'INSERT INTO famille_message_etat (message_id, user_id, recu_at, vu_at, masque) VALUES (:m, :u, NOW(), NOW(), 1)
+                     ON DUPLICATE KEY UPDATE masque = 1, recu_at = COALESCE(recu_at, NOW()), vu_at = COALESCE(vu_at, NOW())'
+                )->execute(['m' => (int) $msg['id'], 'u' => $this->me()]);
             }
-            $this->db->prepare($sql)->execute($params);
         }
         $this->redirect('family_view', 'id=' . $familyId . '&tab=messages');
+    }
+
+    /** « Supprimer pour tout le monde » : pas déjà supprimé, et auteur depuis moins de 48 h ou gestionnaire */
+    private function canDeleteForAll(array $msg, MembreModel $me): bool
+    {
+        if (!empty($msg['supprime_at'])) {
+            return false;
+        }
+        if ($me->getRole() === 'manager') {
+            return true;
+        }
+        return (int) $msg['user_id'] === $this->me()
+            && strtotime((string) $msg['created_at']) >= time() - self::DELETE_FOR_ALL_HOURS * 3600;
     }
 
     /**
@@ -1730,15 +1768,156 @@ class FamilyController extends Controller
         return $stmt->fetchAll();
     }
 
-    private function messagesOf(int $familyId): array
+    /**
+     * 50 derniers messages de la famille (sans ceux que j'ai supprimés « pour moi »), avec, pour mes
+     * messages, l'état WhatsApp : sent (✓), delivered (✓✓ gris : reçu par tous), seen (✓✓ bleu : vu par tous)
+     * et le détail par destinataire (comptes de la famille présents quand le message a été écrit).
+     */
+    private function messagesOf(int $familyId, int $userId, MembreModel $me): array
     {
         $stmt = $this->db->prepare(
-            'SELECT msg.id, msg.user_id, msg.contenu, msg.created_at, u.nom, u.avatar
+            'SELECT msg.id, msg.user_id, msg.contenu, msg.created_at, msg.supprime_at, msg.supprime_par, u.nom, u.avatar
              FROM famille_message msg JOIN utilisateur u ON u.id = msg.user_id
-             WHERE msg.famille_id = :f ORDER BY msg.created_at DESC, msg.id DESC LIMIT 50'
+             LEFT JOIN famille_message_etat moi ON moi.message_id = msg.id AND moi.user_id = :u
+             WHERE msg.famille_id = :f AND COALESCE(moi.masque, 0) = 0
+             ORDER BY msg.created_at DESC, msg.id DESC LIMIT 50'
         );
+        $stmt->execute(['u' => $userId, 'f' => $familyId]);
+        $messages = array_reverse($stmt->fetchAll()); // les plus anciens en haut, comme une discussion
+
+        $stmt = $this->db->prepare('SELECT fm.user_id, fm.joined_at, u.nom FROM famille_membre fm JOIN utilisateur u ON u.id = fm.user_id
+                                    WHERE fm.famille_id = :f AND fm.user_id IS NOT NULL');
         $stmt->execute(['f' => $familyId]);
-        return array_reverse($stmt->fetchAll()); // les plus anciens en haut, comme une discussion
+        $accounts = $stmt->fetchAll();
+
+        $mine = array_map(fn($m) => (int) $m['id'], array_filter($messages, fn($m) => (int) $m['user_id'] === $userId));
+        $states = [];
+        if ($mine) {
+            $rows = $this->db->query('SELECT message_id, user_id, recu_at, vu_at FROM famille_message_etat WHERE message_id IN (' . implode(',', $mine) . ')')->fetchAll();
+            foreach ($rows as $r) {
+                $states[(int) $r['message_id']][(int) $r['user_id']] = $r;
+            }
+        }
+        foreach ($messages as &$m) {
+            $m['can_delete_all'] = $this->canDeleteForAll($m, $me);
+            if ((int) $m['user_id'] !== $userId || !empty($m['supprime_at'])) {
+                continue;
+            }
+            $receipts = [];
+            foreach ($accounts as $a) {
+                if ((int) $a['user_id'] === $userId || strtotime((string) $a['joined_at']) > strtotime((string) $m['created_at'])) {
+                    continue;
+                }
+                $st = $states[(int) $m['id']][(int) $a['user_id']] ?? null;
+                $receipts[] = ['nom' => $a['nom'], 'recu_at' => $st['recu_at'] ?? null, 'vu_at' => $st['vu_at'] ?? null];
+            }
+            $allSeen = $receipts && !in_array(null, array_column($receipts, 'vu_at'), true);
+            $allGot  = $receipts && !in_array(null, array_column($receipts, 'recu_at'), true);
+            $m['status'] = $allSeen ? 'seen' : ($allGot ? 'delivered' : 'sent');
+            $m['receipts'] = $receipts;
+        }
+        unset($m);
+        return $messages;
+    }
+
+    /** Messages des autres arrivés dans mes familles : « distribués » (✓✓) dès que j'ouvre l'espace famille */
+    private function markDelivered(int $userId): void
+    {
+        $this->db->prepare(
+            'INSERT INTO famille_message_etat (message_id, user_id, recu_at)
+             SELECT m.id, :u1, NOW() FROM famille_message m
+             JOIN famille_membre fm ON fm.famille_id = m.famille_id AND fm.user_id = :u2
+             LEFT JOIN famille_message_etat e ON e.message_id = m.id AND e.user_id = :u3
+             WHERE m.user_id <> :u4 AND m.supprime_at IS NULL AND e.message_id IS NULL
+             ON DUPLICATE KEY UPDATE recu_at = COALESCE(famille_message_etat.recu_at, NOW())'
+        )->execute(['u1' => $userId, 'u2' => $userId, 'u3' => $userId, 'u4' => $userId]);
+    }
+
+    /** Onglet Messages ouvert : les messages des autres de cette famille sont « vus » (✓✓ bleu) */
+    private function markSeen(int $familyId, int $userId): void
+    {
+        $this->db->prepare(
+            'INSERT INTO famille_message_etat (message_id, user_id, recu_at, vu_at)
+             SELECT m.id, :u1, NOW(), NOW() FROM famille_message m
+             WHERE m.famille_id = :f AND m.user_id <> :u2 AND m.supprime_at IS NULL
+             ON DUPLICATE KEY UPDATE recu_at = COALESCE(famille_message_etat.recu_at, NOW()), vu_at = COALESCE(famille_message_etat.vu_at, NOW())'
+        )->execute(['u1' => $userId, 'f' => $familyId, 'u2' => $userId]);
+    }
+
+    /**
+     * GET JSON (family-notify.js, toutes les 15 s sur toutes les pages) : nombre de messages non lus par famille
+     * et le dernier reçu, pour le point rouge et la notification du navigateur. Comme WhatsApp, avoir LabTrack
+     * ouvert suffit pour que les messages soient « distribués » (✓✓). Ne prolonge pas la session (index.php).
+     */
+    public function unreadJson(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        if (empty($_SESSION['user_id'])) {
+            http_response_code(401);
+            echo json_encode(['total' => 0]);
+            exit;
+        }
+        $userId = $this->me();
+        $this->markDelivered($userId);
+        $byFamily = $this->unreadByFamily($userId);
+        $latest = null;
+        if ($byFamily) {
+            $stmt = $this->db->prepare(
+                'SELECT m.id, m.famille_id, m.contenu, u.nom, f.nom AS famille FROM famille_message m
+                 JOIN utilisateur u ON u.id = m.user_id JOIN famille f ON f.id = m.famille_id
+                 JOIN famille_membre fm ON fm.famille_id = m.famille_id AND fm.user_id = :u1
+                 LEFT JOIN famille_message_etat e ON e.message_id = m.id AND e.user_id = :u2
+                 WHERE m.user_id <> :u3 AND m.supprime_at IS NULL AND e.vu_at IS NULL AND COALESCE(e.masque, 0) = 0
+                 ORDER BY m.id DESC LIMIT 1'
+            );
+            $stmt->execute(['u1' => $userId, 'u2' => $userId, 'u3' => $userId]);
+            if ($row = $stmt->fetch()) {
+                $text = trim(preg_replace('/\s+/u', ' ', (string) $row['contenu']));
+                $latest = [
+                    'id'     => (int) $row['id'],
+                    'family' => (int) $row['famille_id'],
+                    'title'  => sprintf($this->t['fam_notify_title'], $row['nom'], $row['famille']),
+                    'body'   => mb_strlen($text) > 90 ? mb_substr($text, 0, 90) . '…' : $text,
+                    'url'    => 'index.php?page=family_view&id=' . (int) $row['famille_id'] . '&tab=messages',
+                ];
+            }
+        }
+        echo json_encode(['total' => array_sum($byFamily), 'families' => (object) $byFamily, 'latest' => $latest,
+                          'label' => sprintf($this->t['fam_msg_unread'], array_sum($byFamily))], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    /** Point rouge du menu « Famille » (navbar, à chaque page) : total des messages non lus, 0 si erreur */
+    public static function unreadTotal(int $userId): int
+    {
+        try {
+            $db = Database::getConnexion();
+            $stmt = $db->prepare(
+                'SELECT COUNT(*) FROM famille_message m
+                 JOIN famille_membre fm ON fm.famille_id = m.famille_id AND fm.user_id = :u1
+                 LEFT JOIN famille_message_etat e ON e.message_id = m.id AND e.user_id = :u2
+                 WHERE m.user_id <> :u3 AND m.supprime_at IS NULL AND e.vu_at IS NULL AND COALESCE(e.masque, 0) = 0'
+            );
+            $stmt->execute(['u1' => $userId, 'u2' => $userId, 'u3' => $userId]);
+            return (int) $stmt->fetchColumn();
+        } catch (Throwable $e) {
+            return 0; // tables pas encore créées (personne n'a ouvert l'espace famille) : pas de point
+        }
+    }
+
+    /** Nombre de messages non lus par famille : [famille_id => n] */
+    private function unreadByFamily(int $userId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT m.famille_id, COUNT(*) FROM famille_message m
+             JOIN famille_membre fm ON fm.famille_id = m.famille_id AND fm.user_id = :u1
+             LEFT JOIN famille_message_etat e ON e.message_id = m.id AND e.user_id = :u2
+             WHERE m.user_id <> :u3 AND m.supprime_at IS NULL AND e.vu_at IS NULL AND COALESCE(e.masque, 0) = 0
+             GROUP BY m.famille_id'
+        );
+        $stmt->execute(['u1' => $userId, 'u2' => $userId, 'u3' => $userId]);
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_KEY_PAIR));
     }
 
     /** Invitations sans réponse depuis 48 h : expirées */
@@ -1906,5 +2085,32 @@ class FamilyController extends Controller
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
         );
         $_SESSION['family_tables_v1'] = true;
+    }
+
+    /**
+     * Discussion façon WhatsApp (même principe : créé au premier usage, schéma aussi dans database.sql) :
+     * famille_message.supprime_at / supprime_par (« supprimé pour tout le monde », texte effacé) et
+     * famille_message_etat : pour chaque destinataire, reçu (✓✓), vu (✓✓ bleu), masqué (« supprimé pour moi »).
+     */
+    private function ensureChatTables(): void
+    {
+        if (!empty($_SESSION['family_chat_v1'])) {
+            return;
+        }
+        $this->db->exec('ALTER TABLE famille_message ADD COLUMN IF NOT EXISTS supprime_at DATETIME NULL DEFAULT NULL,
+                         ADD COLUMN IF NOT EXISTS supprime_par INT NULL DEFAULT NULL');
+        $this->db->exec(
+            "CREATE TABLE IF NOT EXISTS famille_message_etat (
+                message_id INT NOT NULL,
+                user_id INT NOT NULL,
+                recu_at DATETIME NULL DEFAULT NULL,
+                vu_at DATETIME NULL DEFAULT NULL,
+                masque TINYINT(1) NOT NULL DEFAULT 0,
+                PRIMARY KEY (message_id, user_id),
+                CONSTRAINT fk_etat_msg FOREIGN KEY (message_id) REFERENCES famille_message(id) ON DELETE CASCADE,
+                CONSTRAINT fk_etat_user FOREIGN KEY (user_id) REFERENCES utilisateur(id) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+        $_SESSION['family_chat_v1'] = true;
     }
 }
