@@ -1032,6 +1032,7 @@ class AnalyseController extends Controller
             'months'      => $months,
             'catalog'     => $catalog,
             'aiEnabled'   => $this->ai()->isEnabled(),
+            'aiKeys'      => $this->ai()->keyStatus(),    // clés configurées / disponibles maintenant (jamais les clés)
             'aiMonth'     => $aiMonth,
             'aiLimit'     => self::AI_DAILY_LIMIT,
         ]);

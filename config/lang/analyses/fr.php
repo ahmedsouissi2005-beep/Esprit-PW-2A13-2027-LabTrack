@@ -206,6 +206,7 @@ return [
     'an_admin_ai_title'     => 'Assistant IA (Google Gemini, gratuit)',
     'an_admin_ai_on'        => 'Activé',
     'an_admin_ai_limit'     => '%d demandes par compte et par jour.',
+    'an_admin_ai_keys'      => 'Clés API : %d configurée(s), %d disponible(s) maintenant (une clé épuisée revient le lendemain).',
     'an_admin_ai_off'       => 'Désactivé',
     'an_admin_ai_off_help'  => 'Pour l’activer : créer une clé gratuite sur aistudio.google.com, copier config/ai.example.php en config/ai.local.php et y coller la clé.',
     'an_admin_ai_reads'     => 'Bilans lus ce mois-ci',

@@ -50,6 +50,9 @@ $maxMonth = max(1, max($months));
     <h2 class="panel-title"><?= $t['an_admin_ai_title'] ?></h2>
     <?php if ($aiEnabled): ?>
         <p><span class="badge badge-success"><?= $t['an_admin_ai_on'] ?></span> <?= sprintf($t['an_admin_ai_limit'], (int) $aiLimit) ?></p>
+        <?php if (!empty($aiKeys)): ?>
+            <p class="<?= $aiKeys['ready'] === 0 ? 'text-danger' : '' ?>"><?= sprintf($t['an_admin_ai_keys'], (int) $aiKeys['total'], (int) $aiKeys['ready']) ?></p>
+        <?php endif; ?>
     <?php else: ?>
         <p><span class="badge badge-secondary"><?= $t['an_admin_ai_off'] ?></span> <?= $t['an_admin_ai_off_help'] ?></p>
     <?php endif; ?>

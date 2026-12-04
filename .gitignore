@@ -17,6 +17,8 @@ config/database.local.php
 config/mail.local.php
 config/ai.local.php
 storage/mails/
+# Suivi des clés IA épuisées (empreintes seulement) : propre à chaque ordinateur
+storage/ai_keys.json
 
 # Bilans sanguins joints par les patients (données de santé) : jamais dans Git
 storage/bilans/

@@ -20,6 +20,12 @@
  * Configuration : config/ai.local.php (jamais publié dans Git, voir config/ai.example.php) ou la
  * variable d'environnement GEMINI_API_KEY. Sans clé, isEnabled() renvoie false et le module
  * fonctionne comme avant (lecteur de texte, explications du catalogue).
+ *
+ * Plusieurs clés ('api_keys' => [...], ou GEMINI_API_KEY="cle1,cle2") : quand une clé a épuisé son quota
+ * gratuit (réponse 429), l'assistant passe tout seul à la suivante. Une clé épuisée pour la journée est
+ * mise de côté jusqu'à minuit (heure du Pacifique, quand Google remet les quotas à zéro) ; épuisée pour
+ * la minute, pendant 60 s ; refusée (clé fausse ou supprimée), pendant 24 h. Ce suivi est gardé dans
+ * storage/ai_keys.json, avec seulement une empreinte de chaque clé (jamais la clé elle-même).
  */
 class AiAssistant
 {
@@ -30,7 +36,14 @@ class AiAssistant
     private const ATTEMPT_TIMEOUT = 45;
     private const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com';
 
-    private string $key = '';
+    /** Clé épuisée pour la minute, ou modèle de cette clé : de côté pendant 60 s */
+    private const MINUTE_PAUSE = 60;
+    /** Clé refusée par Google : de côté 24 h */
+    private const BAD_KEY_PAUSE = 86400;
+
+    /** @var string[] clés configurées, dans l'ordre */
+    private array $keys = [];
+    private string $key = '';          // clé utilisée pour l'appel en cours
     private string $model = self::DEFAULT_MODEL;
     private array $fallbacks = self::DEFAULT_FALLBACKS;
     private string $baseUrl = self::DEFAULT_BASE_URL;
@@ -38,11 +51,11 @@ class AiAssistant
     public function __construct(?array $config = null)
     {
         $config ??= self::loadConfig();
-        $key = trim((string) ($config['api_key'] ?? ''));
-        if ($key === '' || !function_exists('curl_init')) {
+        $this->keys = self::keysFrom($config);
+        if (!$this->keys || !function_exists('curl_init')) {
+            $this->keys = [];
             return;
         }
-        $this->key = $key;
         $this->model = trim((string) ($config['model'] ?? '')) ?: self::DEFAULT_MODEL;
         if (isset($config['fallback_models']) && is_array($config['fallback_models'])) {
             $this->fallbacks = array_values(array_filter(array_map('strval', $config['fallback_models'])));
@@ -64,9 +77,37 @@ class AiAssistant
         return ['api_key' => $env !== false ? $env : ''];
     }
 
+    /** 'api_key' (une clé) et/ou 'api_keys' (liste), sans doublon ni valeur vide ; « a,b » accepté */
+    public static function keysFrom(array $config): array
+    {
+        $list = [];
+        foreach (array_merge([$config['api_key'] ?? ''], (array) ($config['api_keys'] ?? [])) as $value) {
+            foreach (explode(',', (string) $value) as $k) {
+                $k = trim($k);
+                if ($k !== '' && !in_array($k, $list, true)) {
+                    $list[] = $k;
+                }
+            }
+        }
+        return $list;
+    }
+
     public function isEnabled(): bool
     {
-        return $this->key !== '';
+        return $this->keys !== [];
+    }
+
+    /** Nombre de clés configurées et de clés disponibles maintenant (pour l'administration) */
+    public function keyStatus(): array
+    {
+        $state = self::readState();
+        $ready = 0;
+        foreach ($this->keys as $k) {
+            if (($state[self::fingerprint($k) . '|*'] ?? 0) <= time() && ($state[self::fingerprint($k) . '|' . $this->model] ?? 0) <= time()) {
+                $ready++;
+            }
+        }
+        return ['total' => count($this->keys), 'ready' => $ready];
     }
 
     // ==============================================================
@@ -321,7 +362,7 @@ class AiAssistant
      */
     private function ask(array $parts, ?string $system, array $generation, int $maxTokens): string
     {
-        if ($this->key === '') {
+        if (!$this->keys) {
             throw new AiException('an_ai_err_off');
         }
         $body = [
@@ -335,54 +376,139 @@ class AiAssistant
         $models = array_values(array_unique(array_merge([$this->model], $this->fallbacks)));
         @set_time_limit(count($models) * self::ATTEMPT_TIMEOUT + 30);
 
-        // Le modèle gratuit peut être surchargé (503), trop lent ou couper sa réponse : on essaie le suivant
+        // Pour chaque modèle (le meilleur d'abord), on essaie les clés une par une :
+        //  - quota épuisé (429) : cette clé est mise de côté pour ce modèle, on passe à la clé suivante ;
+        //  - clé refusée (401/403, "API key not valid") : mise de côté 24 h, clé suivante ;
+        //  - modèle surchargé (503), trop lent, retiré (404) ou réponse coupée : modèle suivant.
         $lastError = 'an_ai_err_busy';
+        $badKeys = 0;
         foreach ($models as $model) {
-            $url = $this->baseUrl . '/v1beta/models/' . rawurlencode($model) . ':generateContent';
-            [$status, $raw, $curlError] = $this->post($url, $payload);
-            if ($curlError !== '') {
-                $lastError = 'an_ai_err_network';            // délai dépassé ou réseau : modèle suivant
-                continue;
-            }
-            $json = json_decode((string) $raw, true);
-            if ($status !== 200) {
-                $reason = strtoupper((string) ($json['error']['status'] ?? ''));
-                $message = (string) ($json['error']['message'] ?? '');
-                if (in_array($status, [401, 403], true) || stripos($message, 'api key') !== false) {
-                    throw new AiException('an_ai_err_key');        // clé refusée : inutile d'essayer un autre modèle
+            foreach ($this->keys as $key) {
+                if ($this->isPaused($key, $model)) {
+                    continue;
                 }
-                $lastError = $status === 404 ? 'an_ai_err_key'    // modèle retiré : on essaie le suivant
-                    : (($status === 429 || $reason === 'RESOURCE_EXHAUSTED' || $status >= 500) ? 'an_ai_err_busy' : 'an_ai_err_failed');
-                continue;
-            }
-            if (!is_array($json)) {
+                $this->key = $key;
+                $url = $this->baseUrl . '/v1beta/models/' . rawurlencode($model) . ':generateContent';
+                [$status, $raw, $curlError] = $this->post($url, $payload);
+                if ($curlError !== '') {
+                    $lastError = 'an_ai_err_network';            // délai dépassé ou réseau : modèle suivant
+                    continue 2;
+                }
+                $json = json_decode((string) $raw, true);
+                if ($status !== 200) {
+                    $reason = strtoupper((string) ($json['error']['status'] ?? ''));
+                    $message = (string) ($json['error']['message'] ?? '');
+                    if (in_array($status, [401, 403], true) || stripos($message, 'api key') !== false) {
+                        $this->pause($key, '*', time() + self::BAD_KEY_PAUSE);   // clé refusée : clé suivante
+                        $badKeys++;
+                        $lastError = 'an_ai_err_key';
+                        continue;
+                    }
+                    if ($status === 429 || $reason === 'RESOURCE_EXHAUSTED') {
+                        // Quota de la clé : on la met de côté pour passer à la suivante. Avec une seule clé, seul le
+                        // quota du jour la met de côté (le quota de la minute revient vite : on réessaiera au prochain appel).
+                        if (count($this->keys) > 1 || preg_match('/per_?day/i', (string) $raw)) {
+                            $this->pause($key, $model, self::quotaEnd((string) $raw));
+                        }
+                        $lastError = 'an_ai_err_busy';
+                        continue;
+                    }
+                    $lastError = $status === 404 ? 'an_ai_err_key'                // modèle retiré
+                        : ($status >= 500 ? 'an_ai_err_busy' : 'an_ai_err_failed');
+                    continue 2;                                                     // modèle suivant
+                }
+                if (!is_array($json)) {
+                    $lastError = 'an_ai_err_failed';
+                    continue 2;
+                }
+                if (!empty($json['promptFeedback']['blockReason'])) {
+                    throw new AiException('an_ai_err_refused');        // demande bloquée par les filtres
+                }
+                $candidate = $json['candidates'][0] ?? null;
+                $finish = strtoupper((string) ($candidate['finishReason'] ?? ''));
+                if (in_array($finish, ['SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII'], true)) {
+                    throw new AiException('an_ai_err_refused');
+                }
+                if ($finish === 'MAX_TOKENS') {
+                    $lastError = 'an_ai_err_unreadable';                // réponse coupée : modèle suivant
+                    continue 2;
+                }
+                $text = '';
+                foreach ((array) ($candidate['content']['parts'] ?? []) as $part) {
+                    if (is_array($part) && empty($part['thought']) && isset($part['text'])) {
+                        $text .= (string) $part['text'];
+                    }
+                }
+                if (trim($text) !== '') {
+                    return $text;
+                }
                 $lastError = 'an_ai_err_failed';
-                continue;
+                continue 2;
             }
-            if (!empty($json['promptFeedback']['blockReason'])) {
-                throw new AiException('an_ai_err_refused');        // demande bloquée par les filtres
-            }
-            $candidate = $json['candidates'][0] ?? null;
-            $finish = strtoupper((string) ($candidate['finishReason'] ?? ''));
-            if (in_array($finish, ['SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII'], true)) {
-                throw new AiException('an_ai_err_refused');
-            }
-            if ($finish === 'MAX_TOKENS') {
-                $lastError = 'an_ai_err_unreadable';                // réponse coupée : modèle suivant
-                continue;
-            }
-            $text = '';
-            foreach ((array) ($candidate['content']['parts'] ?? []) as $part) {
-                if (is_array($part) && empty($part['thought']) && isset($part['text'])) {
-                    $text .= (string) $part['text'];
-                }
-            }
-            if (trim($text) !== '') {
-                return $text;
-            }
-            $lastError = 'an_ai_err_failed';
         }
-        throw new AiException($lastError);
+        // Toutes les clés refusées : le message « clé » aide l'administrateur à corriger la configuration
+        throw new AiException($badKeys > 0 && $badKeys >= count($this->keys) ? 'an_ai_err_key' : $lastError);
+    }
+
+    // ---------- suivi des clés épuisées (storage/ai_keys.json, sans les clés elles-mêmes) ----------
+
+    /** Empreinte d'une clé : assez pour la reconnaître, impossible d'en retrouver la clé */
+    private static function fingerprint(string $key): string
+    {
+        return substr(hash('sha256', 'labtrack-ai|' . $key), 0, 16);
+    }
+
+    private static function stateFile(): string
+    {
+        return dirname(__DIR__) . '/storage/ai_keys.json';
+    }
+
+    private static function readState(): array
+    {
+        $raw = @file_get_contents(self::stateFile());
+        $data = $raw ? json_decode($raw, true) : [];
+        return is_array($data) ? $data : [];
+    }
+
+    private function isPaused(string $key, string $model): bool
+    {
+        $state = self::readState();
+        $f = self::fingerprint($key);
+        return ($state[$f . '|*'] ?? 0) > time() || ($state[$f . '|' . $model] ?? 0) > time();
+    }
+
+    /** Met une clé de côté (pour un modèle, ou '*' pour tous) jusqu'à $until ; verrou pour les appels simultanés */
+    private function pause(string $key, string $model, int $until): void
+    {
+        $fp = @fopen(self::stateFile(), 'c+');
+        if (!$fp) {
+            return;                                     // dossier non accessible en écriture : on essaie juste la clé suivante
+        }
+        flock($fp, LOCK_EX);
+        $data = json_decode((string) stream_get_contents($fp), true);
+        $data = is_array($data) ? array_filter($data, fn($t) => $t > time()) : [];   // on oublie ce qui est expiré
+        $data[self::fingerprint($key) . '|' . $model] = $until;
+        ftruncate($fp, 0);
+        rewind($fp);
+        fwrite($fp, json_encode($data));
+        flock($fp, LOCK_UN);
+        fclose($fp);
+    }
+
+    /**
+     * Fin de la pause après un 429 : quota du jour (« PerDay » dans la réponse de Google) -> minuit heure du
+     * Pacifique, quand Google remet les compteurs à zéro ; sinon (quota de la minute) -> 60 s.
+     */
+    private static function quotaEnd(string $raw): int
+    {
+        if (preg_match('/per_?day/i', $raw)) {
+            return (new DateTime('tomorrow', new DateTimeZone('America/Los_Angeles')))->getTimestamp();
+        }
+        // Google indique souvent combien attendre (« retryDelay »: "23s") : on le respecte (entre 5 s et 2 min)
+        if (preg_match('/"retryDelay"\s*:\s*"(\d+)/', $raw, $m)) {
+            return time() + max(5, min(120, (int) $m[1] + 1));
+        }
+        return time() + self::MINUTE_PAUSE;
     }
 
     /** POST JSON avec curl : [code HTTP, corps, erreur réseau ('' si aucune)] */
