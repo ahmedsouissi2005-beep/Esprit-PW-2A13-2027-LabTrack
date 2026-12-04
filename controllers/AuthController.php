@@ -163,14 +163,11 @@ class AuthController extends Controller
         }
         // Liste blanche des pages de retour : pas de redirection libre
         $allowedBack = ['home', 'login', 'register', 'forgot_password', 'reset_password', 'dashboard', 'profile', 'admin', 'admin_users',
-            'family', 'family_view', 'family_member', 'family_card', 'urgence', 'rappels', 'rappel_form', 'rdv_form', 'rappels_print',
-            'dossier', 'dossier_edit', 'dossier_entry', 'admin_dossiers',
-            'analyses', 'scan_bilan', 'analyse_bilan', 'analyse_compare', 'admin_analyses',
-            'infos', 'info_favorites', 'info_alerts', 'admin_articles', 'admin_alerts'];
+            'family', 'family_view', 'family_member', 'family_card', 'urgence', 'rappels', 'rappel_form', 'rdv_form', 'rappels_print'];
         $back = in_array($_POST['back'] ?? '', $allowedBack, true) ? $_POST['back'] : 'home';
         // Paramètres de la page d'origine (famille, onglet, membre, mois...) : chacun revérifié
         parse_str((string) ($_POST['back_query'] ?? ''), $query);
-        $rules = ['id' => '/^\d{1,10}$/', 'member' => '/^\d{1,10}$/', 'tab' => '/^[a-z]{1,20}$/', 'owner' => '/^[um]\d{1,10}$/', 'type' => '/^[a-z]{1,20}$/', 'period' => '/^\d{2,3}$/',
+        $rules = ['id' => '/^\d{1,10}$/', 'member' => '/^\d{1,10}$/', 'tab' => '/^[a-z]{1,20}$/', 'owner' => '/^[um]\d{1,10}$/',
                   'm' => '/^\d{4}-\d{2}$/', 't' => '/^[a-f0-9]{32}$/'];
         $safe = [];
         foreach ($rules as $key => $regex) {
@@ -259,9 +256,9 @@ class AuthController extends Controller
      * On stocke la CLÉ de traduction (ex : 'msg_role_updated') et non le texte,
      * pour que le message s'affiche dans la langue de la page suivante.
      */
-    public static function setFlash(string $type, string $messageKey): void
+    public static function setFlash(string $type, string $messageKey, array $args = []): void
     {
-        $_SESSION['flash'] = ['type' => $type, 'message' => $messageKey];
+        $_SESSION['flash'] = ['type' => $type, 'message' => $messageKey, 'args' => $args];
     }
 
     public static function pullFlash(): ?array
@@ -324,9 +321,9 @@ class AuthController extends Controller
      * random_int() est un générateur cryptographique : le code n'est pas devinable
      * à partir de l'id. La colonne code est aussi UNIQUE en base (double sécurité).
      */
-    private static function generateUniqueCode(PDO $db): ?string
+    private function generateUniqueCode(): ?string
     {
-        $stmt = $db->prepare('SELECT id FROM utilisateur WHERE code = :code LIMIT 1');
+        $stmt = $this->db->prepare('SELECT id FROM utilisateur WHERE code = :code LIMIT 1');
         for ($try = 0; $try < 100; $try++) {
             $code = str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
             $stmt->execute(['code' => $code]);
@@ -334,16 +331,7 @@ class AuthController extends Controller
                 return $code;
             }
         }
-        // Presque tous les codes sont pris : on tire au hasard parmi ceux qui restent libres
-        $used = array_flip($db->query("SELECT code FROM utilisateur WHERE code REGEXP '^[0-9]{4}$'")->fetchAll(PDO::FETCH_COLUMN));
-        $free = [];
-        for ($n = 0; $n <= 9999; $n++) {
-            $code = str_pad((string) $n, 4, '0', STR_PAD_LEFT);
-            if (!isset($used[$code])) {
-                $free[] = $code;
-            }
-        }
-        return $free ? $free[random_int(0, count($free) - 1)] : null; // null : les 10 000 codes sont pris
+        return null; // presque tous les codes sont pris (10 000 possibles)
     }
 
     // ==============================================================
@@ -404,7 +392,7 @@ class AuthController extends Controller
         $user->setRole('patient');
         $user->setLangue($langue);
 
-        $code = self::generateUniqueCode($this->db);
+        $code = $this->generateUniqueCode();
         if ($code === null) {
             $errors[] = $this->t['err_generic'];
             return $errors;
@@ -550,143 +538,6 @@ class AuthController extends Controller
     // ==============================================================
     // ESPACE UTILISATEUR (frontoffice : patient)
     // ==============================================================
-
-    /**
-     * MISE À JOUR AUTOMATIQUE de la table utilisateur (appelée par index.php à chaque requête).
-     * Une base créée avec une ANCIENNE version de database.sql garde son ancienne table :
-     * CREATE TABLE IF NOT EXISTS ne la modifie jamais, et l'inscription et la connexion
-     * échouaient alors avec "Unknown column 'code'" ou "'locked_until'".
-     * Ici, les colonnes manquantes sont ajoutées (et les comptes existants reçoivent leur
-     * code personnel), pour que personne n'ait rien à exécuter après un git pull.
-     *
-     * Vérifiée UNE fois par session (comme les tables des modules). Si la réparation échoue
-     * (droits MySQL, base occupée...), l'erreur est notée dans le journal PHP, le site reste
-     * ouvert et on réessaie à la page suivante.
-     */
-    public static function ensureUserSchema(): void
-    {
-        if (!empty($_SESSION['user_schema_v2'])) {
-            return;
-        }
-        try {
-            self::upgradeUserTable(Database::getConnexion());
-            $_SESSION['user_schema_v2'] = true;
-        } catch (PDOException $e) {
-            error_log('LabTrack ensureUserSchema: ' . $e->getMessage());
-        }
-    }
-
-    /** Met la table utilisateur au niveau de database.sql (voir ensureUserSchema) */
-    private static function upgradeUserTable(PDO $db): void
-    {
-        $cols = []; // nom de colonne => ['nullable' => bool, 'type' => 'char(4)', ...]
-        $rows = $db->query(
-            "SELECT column_name AS name, is_nullable AS nullable, column_type AS type FROM information_schema.columns
-             WHERE table_schema = DATABASE() AND table_name = 'utilisateur'"
-        )->fetchAll();
-        foreach ($rows as $row) {
-            $cols[strtolower((string) $row['name'])] = ['nullable' => $row['nullable'] === 'YES', 'type' => strtolower((string) $row['type'])];
-        }
-
-        // Pas de table du tout (base vide) : on la crée comme dans database.sql
-        if ($cols === []) {
-            $db->exec(
-                "CREATE TABLE IF NOT EXISTS utilisateur (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    nom VARCHAR(100) NOT NULL,
-                    email VARCHAR(150) NOT NULL UNIQUE,
-                    code CHAR(4) NOT NULL UNIQUE,
-                    password VARCHAR(255) NOT NULL,
-                    role ENUM('patient', 'admin') NOT NULL DEFAULT 'patient',
-                    langue ENUM('fr', 'ar', 'en') NOT NULL DEFAULT 'fr',
-                    session_token CHAR(64) NULL DEFAULT NULL,
-                    failed_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
-                    locked_until DATETIME NULL DEFAULT NULL,
-                    avatar VARCHAR(64) NULL DEFAULT NULL,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
-            );
-            return;
-        }
-
-        // 1. Colonnes manquantes, dans l'ordre de database.sql : [définition, colonne d'avant].
-        //    "AFTER x" seulement si x existe (une très vieille table peut ne pas l'avoir).
-        $columns = [
-            'role'            => ["ENUM('patient', 'admin') NOT NULL DEFAULT 'patient'", 'password'],
-            'langue'          => ["ENUM('fr', 'ar', 'en') NOT NULL DEFAULT 'fr'", 'role'],
-            'code'            => ['CHAR(4) NULL', 'email'],
-            'session_token'   => ['CHAR(64) NULL DEFAULT NULL', 'langue'],
-            'failed_attempts' => ['TINYINT UNSIGNED NOT NULL DEFAULT 0', 'session_token'],
-            'locked_until'    => ['DATETIME NULL DEFAULT NULL', 'failed_attempts'],
-            'avatar'          => ['VARCHAR(64) NULL DEFAULT NULL', 'locked_until'],
-            'created_at'      => ['TIMESTAMP DEFAULT CURRENT_TIMESTAMP', 'avatar'],
-        ];
-        foreach ($columns as $name => [$definition, $after]) {
-            if (!isset($cols[$name])) {
-                $position = isset($cols[$after]) ? " AFTER $after" : '';
-                self::execSchemaChange($db, "ALTER TABLE utilisateur ADD COLUMN $name $definition$position");
-                $cols[$name] = ['nullable' => true, 'type' => $name === 'code' ? 'char(4)' : ''];
-            }
-        }
-
-        // 2. Anciennes listes de valeurs : rôle "medecin" (supprimé) -> patient,
-        //    langue inconnue -> fr. Sinon MySQL refuse la nouvelle liste.
-        $enums = [
-            'role'   => [['patient', 'admin'], 'patient', "ENUM('patient', 'admin') NOT NULL DEFAULT 'patient'"],
-            'langue' => [['fr', 'ar', 'en'], 'fr', "ENUM('fr', 'ar', 'en') NOT NULL DEFAULT 'fr'"],
-        ];
-        foreach ($enums as $name => [$allowed, $default, $definition]) {
-            $expected = 'enum(' . implode(',', array_map(fn($v) => "'$v'", $allowed)) . ')';
-            if ($cols[$name]['type'] !== $expected || $cols[$name]['nullable']) {
-                $in = "'" . implode("','", $allowed) . "'";
-                $db->exec("UPDATE utilisateur SET $name = '$default' WHERE $name IS NULL OR $name NOT IN ($in)");
-                self::execSchemaChange($db, "ALTER TABLE utilisateur MODIFY $name $definition");
-            }
-        }
-
-        // 3. Code personnel : chaque compte doit avoir 4 chiffres, et personne le même.
-        //    Ancien type (INT, VARCHAR...) : on élargit d'abord pour ne rien tronquer.
-        if ($cols['code']['type'] !== 'char(4)') {
-            self::execSchemaChange($db, 'ALTER TABLE utilisateur MODIFY code VARCHAR(64) NULL');
-            $cols['code']['nullable'] = true;
-        }
-        // Comptes à corriger : pas de code, code mal formé, ou code déjà pris par un compte plus ancien
-        $bad = $db->query(
-            "SELECT u.id FROM utilisateur u
-             WHERE u.code IS NULL OR u.code NOT REGEXP '^[0-9]{4}$'
-                OR EXISTS (SELECT 1 FROM utilisateur o WHERE o.code = u.code AND o.id < u.id)
-             ORDER BY u.id"
-        )->fetchAll(PDO::FETCH_COLUMN);
-        $update = $db->prepare('UPDATE utilisateur SET code = :code WHERE id = :id');
-        foreach ($bad as $id) {
-            $code = self::generateUniqueCode($db);
-            if ($code === null) {
-                return; // les 10 000 codes sont pris : la colonne reste comme elle est
-            }
-            $update->execute(['code' => $code, 'id' => (int) $id]);
-        }
-        if ($cols['code']['type'] !== 'char(4)' || $cols['code']['nullable']) {
-            self::execSchemaChange($db, 'ALTER TABLE utilisateur MODIFY code CHAR(4) NOT NULL');
-        }
-        if (!$db->query("SHOW INDEX FROM utilisateur WHERE Column_name = 'code' AND Non_unique = 0")->fetch()) {
-            self::execSchemaChange($db, 'ALTER TABLE utilisateur ADD UNIQUE KEY code (code)');
-        }
-    }
-
-    /**
-     * Exécute un ALTER TABLE. Si deux pages s'ouvrent au même moment sur une ancienne base,
-     * l'autre requête a pu ajouter la colonne (1060) ou l'index (1061) juste avant : on l'ignore.
-     */
-    private static function execSchemaChange(PDO $db, string $sql): void
-    {
-        try {
-            $db->exec($sql);
-        } catch (PDOException $e) {
-            if (!in_array((int) ($e->errorInfo[1] ?? 0), [1060, 1061], true)) {
-                throw $e;
-            }
-        }
-    }
 
     /**
      * UNE SEULE CONNEXION À LA FOIS (appelée par index.php à chaque requête).
@@ -876,6 +727,17 @@ class AuthController extends Controller
         return dirname(__DIR__) . '/storage/avatars/' . $name;
     }
 
+    /**
+     * Base créée avant la photo de profil : on ajoute la colonne avatar une seule fois,
+     * pour que chaque membre de l'équipe n'ait rien à exécuter après un git pull.
+     */
+    private function ensureAvatarColumn(): void
+    {
+        if (!$this->db->query("SHOW COLUMNS FROM utilisateur LIKE 'avatar'")->fetch()) {
+            $this->db->exec('ALTER TABLE utilisateur ADD COLUMN avatar VARCHAR(64) NULL DEFAULT NULL AFTER locked_until');
+        }
+    }
+
     private static function deleteAvatarFile(?string $name): void
     {
         $path = self::avatarPath($name);
@@ -929,6 +791,7 @@ class AuthController extends Controller
             return [$this->t['err_photo_type']];
         }
 
+        $this->ensureAvatarColumn();
         $user = $this->findById($userId);
         $stmt = $this->db->prepare('UPDATE utilisateur SET avatar = :avatar WHERE id = :id');
         $stmt->execute(['avatar' => $name, 'id' => $userId]);
@@ -965,6 +828,7 @@ class AuthController extends Controller
         if (!$this->verifyCsrfToken($post['csrf_token'] ?? null)) {
             return [$this->t['err_csrf']];
         }
+        $this->ensureAvatarColumn();
         $user = $this->findById($userId);
         $stmt = $this->db->prepare('UPDATE utilisateur SET avatar = NULL WHERE id = :id');
         $stmt->execute(['id' => $userId]);
@@ -1203,7 +1067,7 @@ class AuthController extends Controller
         $user->setRole($role);
         $user->setLangue($langue);
 
-        $code = self::generateUniqueCode($this->db);
+        $code = $this->generateUniqueCode();
         if ($code === null) {
             return [$this->t['err_generic']];
         }

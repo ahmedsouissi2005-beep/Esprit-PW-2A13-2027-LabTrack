@@ -152,7 +152,6 @@ return [
     'fam_card_contact'      => 'جهة اتصال للطوارئ',
     'fam_card_contact_ph'   => 'مثال: أحمد (الابن) 20 123 456',
     'fam_card_foot'         => 'LabTrack · معلومات أدخلها المريض أو عائلته',
-    'fam_card_from_dossier' => 'الخانات الفارغة مكمّلة من الملف الطبي للشخص.',
     'fam_card_edit'         => 'تعديل بطاقة الطوارئ',
     'fam_card_readonly'     => 'وحده هذا العضو (أو المسيّر / المرافق لملف تحت الرعاية) يمكنه تعديل هذه البطاقة.',
     'fam_btn_print'         => 'طباعة / PDF',
@@ -226,6 +225,4 @@ return [
     'fam_admin_joined'      => 'تاريخ الانضمام',
 
     // Alerte de stock (module Rappels & visites)
-    'fam_alert_stock' => '%s: %s، تبقى حوالي %d يوم من العلاج. حان وقت الشراء.',
-    'fam_alert_stock_out' => '%s: %s، العلبة فارغة.',
 ];

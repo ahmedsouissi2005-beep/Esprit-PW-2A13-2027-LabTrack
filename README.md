@@ -38,7 +38,7 @@ This project was developed as part of the **Web Technologies Project (Projet Web
 | 1 | Blood tests | Results explained simply in Arabic and French, comparison of two reports, questions to ask the doctor | 🚧 In progress |
 | 2 | Reminders & visits | Medicine reminders with doses ticked "taken / missed", appointments with email reminder, 30-day tracking, printable medication plan, **voice reminders** read aloud in Arabic, French or English (browser speech synthesis, no external service), for yourself and the family's dependent profiles | ✅ Done |
 | 3 | Health news & alerts | Reliable articles (WHO, Ministry of Health), favourites, alerts (campaigns, screening) | 🚧 In progress |
-| 4 | Medical record | Essentials (blood group, allergies, diseases, emergency contact), health journal, test results with trend charts, consultation mode for the doctor ([details](docs/DOSSIER_MEDICAL.md)) | ✅ Done |
+| 4 | Medical record | Symptoms, dates, medicines, sleep, food, sport, clear report for the doctor | 🚧 In progress |
 | 5 | "What if…" program | Lifestyle scenarios ("I continue" vs "I change") and a personalised plan, without alarmism | 🚧 In progress |
 | 6 | Family space | Invitation by private code, consent, roles, dependent profiles, family calendar, statistics, emergency card with QR code, messages ([details](docs/FAMILY_SPACE.md)) | ✅ Done |
 
@@ -123,8 +123,6 @@ LabTrack/
 
 Reminders & visits: `rappel_medicament` (medicine, dose, frequency 1-6 doses a day, one time per dose, start/end dates), `prise_medicament` (one row per reminder, day and dose time: taken / missed, who ticked it), `rendez_vous` (reason, date, doctor, place, status planned / done / cancelled, email reminder sent). Each row belongs to an account (`user_id`) or a dependent profile (`membre_id`).
 
-Medical record: `dossier_medical` (one per patient: blood group, allergies, chronic diseases, emergency contact) and `entree_medicale` (journal: test result, medicine, symptom, sleep, food, sport, visit, note). Demo data: `docs/dossier_demo.sql`.
-
 Family space: `famille`, `famille_membre` (account or dependent profile, role, sharing consent), `famille_invitation` (48 h), `famille_message`, `fiche_urgence` (emergency card, QR token), `famille_tentative` (wrong codes). See [docs/FAMILY_SPACE.md](docs/FAMILY_SPACE.md), including the columns the family space reads from the other modules.
 
 ## Getting Started
@@ -191,8 +189,6 @@ Family space: `famille`, `famille_membre` (account or dependent profile, role, s
 | `rappel_form`, `rdv_form` | Logged-in users | Add or edit a medicine reminder / an appointment, for yourself or a dependent profile you manage |
 | `rappels_print` | Logged-in users | Printable medication plan with boxes to tick for the week |
 | `admin_rappels` | Admin only | Reminders and appointments: numbers only (no medicine names) |
-| `dossier` | Logged-in users | Medical record: essentials, journal (filters, search), test results and trends; `dossier_consult` = read-only view for the doctor |
-| `admin_dossiers` | Admin only | Medical records: list, search, filters, add / edit / delete |
 | `family`, `family_view` | Logged-in users | Family space: my families, invitations received, family dashboard (overview, members, calendar, statistics, messages) |
 | `family_card` | Family members | Emergency card of a member, print / PDF, QR code |
 | `urgence` | Everyone (with the QR code) | Public emergency card opened by the QR code (`&t=` random token) |
@@ -294,3 +290,34 @@ Vue d'ensemble, Mes médicaments, Mes rappels, Rendez-vous, Carnet médical et H
 Le carnet médical utilise la table `carnet_medical`, créée automatiquement par le module
 au premier accès (liée au compte connecté). Les autres données restent gérées par les tables
 du module Rappels & visites de ce projet.
+
+## Back Office — gestion des rappels et visites
+
+Dans **Back Office → Rappels et visites**, un administrateur peut sélectionner un compte patient puis gérer ses données :
+- médicaments : ajout, consultation, modification et suppression ;
+- prises : ajout, consultation, modification du statut/date/heure et suppression ;
+- rendez-vous : ajout, consultation, modification et suppression.
+
+Les actions POST vérifient le rôle administrateur et le jeton CSRF. Les requêtes SQL sont préparées et chaque opération est limitée au propriétaire sélectionné. Comme dans le Front Office, ce propriétaire peut être le compte personnel (`user_id`) ou un profil familial à charge (`membre_id`). Les prises sont toujours lues et modifiées via leur médicament parent (`prise_medicament.rappel_id`), ce qui évite de mélanger les prises de plusieurs comptes. Une prise doit correspondre à une heure prévue et à la période du médicament.
+
+La suppression d'un médicament supprime explicitement ses prises dans une transaction, puis le médicament : cela évite les prises orphelines même si une ancienne base n'a pas la contrainte `ON DELETE CASCADE`. La suppression d'un rendez-vous détache d'abord les notes du carnet médical.
+
+**Installation :** aucune nouvelle table n'est nécessaire. Front Office et Back Office utilisent la même connexion PDO définie dans `config/database.php` (base `labtrack` par défaut). Le Back Office affiche le nom de la base active pour faciliter le diagnostic. Après remplacement du dossier du projet, utilise le même dossier `vocal` pour les deux interfaces, connecte-toi avec un compte ayant le rôle `admin`, puis ouvre le menu « Rappels et visites ».
+
+**Périmètre :** l'administrateur choisit d'abord un compte, puis le propriétaire exact (compte personnel ou profil familial autorisé de ce compte). Les listes de médicaments, prises et rendez-vous sont ainsi filtrées sur le même propriétaire que dans le Front Office.
+
+
+## Assistant IA — module Rappels
+
+Le module Rappels intègre un assistant IA qui peut préparer un formulaire à partir
+d'une phrase saisie/dictée ou d'une photo/PDF d'ordonnance. Le patient doit toujours
+vérifier les champs préremplis et valider lui-même l'enregistrement.
+
+Pour activer cette fonction :
+1. Créer une clé API Gemini depuis Google AI Studio.
+2. Copier `config/ai.example.php` vers `config/ai.local.php`.
+3. Remplacer la valeur `VOTRE_CLE_API_GEMINI` par la clé personnelle.
+4. Vérifier que l'extension PHP cURL est activée dans XAMPP.
+
+Sans clé API, l'assistant IA reste désactivé ; les fonctions classiques du module
+Rappels continuent de fonctionner. Ne jamais publier `config/ai.local.php` ni sa clé.

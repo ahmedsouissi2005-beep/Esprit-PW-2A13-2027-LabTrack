@@ -43,16 +43,6 @@ $val = fn(string $k): string => (string) ($card[$k] ?? '');
                             <dt><?= $t['fam_card_treatments'] ?></dt><dd><?= $val('traitements') !== '' ? nl2br(e($val('traitements'))) : '—' ?></dd>
                             <dt><?= $t['fam_card_contact'] ?></dt><dd><?= $val('contact_urgence') !== '' ? e($val('contact_urgence')) : '—' ?></dd>
                         </dl>
-                    <?php if (!empty($translations)): ?>
-                        <div class="lt-urgence-tr">
-                            <?php foreach ($translations as $trLang => $tr): if ($trLang === $lang || implode('', $tr) === '') { continue; } ?>
-                                <p class="mb-1"><strong><?= e($t['fam_ai_lang_' . $trLang]) ?></strong> ·
-                                    <?php foreach (FamilyController::CARD_TR_FIELDS as $f): if ($tr[$f] === '') { continue; } ?>
-                                        <span dir="<?= $trLang === 'ar' ? 'rtl' : 'ltr' ?>"><?= e($t['fam_ai_field_' . $f . '_' . $trLang]) ?> : <?= e($tr[$f]) ?></span>
-                                    <?php endforeach; ?></p>
-                            <?php endforeach; ?>
-                        </div>
-                    <?php endif; ?>
                         <p class="lt-urgence-foot"><?= $t['fam_card_foot'] ?> · <?= e(substr($val('updated_at'), 0, 10)) ?></p>
                     </div>
                 <?php endif; ?>

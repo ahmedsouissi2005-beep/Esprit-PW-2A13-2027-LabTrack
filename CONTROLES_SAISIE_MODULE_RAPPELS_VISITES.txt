@@ -1,0 +1,32 @@
+LABTRACK — MISE À JOUR DES CONTRÔLES DE SAISIE
+Module : Rappels et visites médicales
+
+MODIFICATIONS DEMANDÉES ET APPLIQUÉES
+
+1. Médicament
+- Le dosage reste obligatoire. Il accepte une quantité strictement positive suivie d'une unité facultative : exemples « 500 mg », « 1,5 ml », « 2 comprimés ».
+- L'unité par prise est facultative. Si le champ est laissé vide, l'application utilise 1 unité par prise pour le calcul du stock.
+- Les mentions « facultatif » ont été retirées des champs rendus obligatoires.
+- La date de fin, la note et le stock restent facultatifs.
+
+2. Rendez-vous médical
+- Le médecin et le lieu restent obligatoires et leurs libellés ne portent plus la mention « facultatif ».
+
+3. Carnet médical personnel
+- L'association à un rendez-vous est obligatoire à la création d'une note.
+- Le rendez-vous doit appartenir au compte connecté.
+- S'il n'existe aucun rendez-vous, l'interface indique qu'il faut d'abord en créer un.
+
+4. Sécurité des contrôles
+- Les vérifications sont faites dans le navigateur (JavaScript) et à nouveau sur le serveur (PHP).
+- Les contrôles PHP restent actifs même si JavaScript est désactivé.
+
+À TESTER DANS XAMPP
+- Saisir « 500 mg » comme dosage : accepté.
+- Saisir « 1,5 ml » comme dosage : accepté.
+- Saisir « 0 mg », une valeur vide ou du texte sans quantité : refusé.
+- Laisser « Unités par prise » vide : accepté (valeur utilisée : 1).
+- Créer un rendez-vous sans médecin ou sans lieu : refusé.
+- Enregistrer une note du carnet sans rendez-vous associé : refusé.
+
+La vérification de syntaxe PHP/JavaScript ne remplace pas un test fonctionnel dans le navigateur avec la base de données du projet.

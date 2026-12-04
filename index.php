@@ -39,7 +39,7 @@ header('X-Frame-Options: DENY');                 // anti clickjacking
 header('X-Content-Type-Options: nosniff');       // empêche le MIME-sniffing
 header('Referrer-Policy: strict-origin-when-cross-origin');
 // Le site n'utilise ni caméra, ni micro, ni géolocalisation : on les interdit
-header('Permissions-Policy: camera=(), microphone=(self), geolocation=()'); // micro : dictée de l'assistant IA, sur LabTrack seulement
+header('Permissions-Policy: camera=(), microphone=(self), geolocation=()');
 if ($isHttps) {
     header('Strict-Transport-Security: max-age=31536000'); // HSTS : toujours HTTPS ensuite
 }
@@ -59,15 +59,6 @@ require_once __DIR__ . '/controllers/AuthController.php';
 require_once __DIR__ . '/controllers/AdminController.php';
 require_once __DIR__ . '/controllers/FamilyController.php';
 require_once __DIR__ . '/controllers/RappelController.php';
-require_once __DIR__ . '/controllers/DossierController.php';        // module Dossier médical (Fatma)
-require_once __DIR__ . '/controllers/AdminDossierController.php';
-require_once __DIR__ . '/controllers/AnalyseController.php';
-require_once __DIR__ . '/controllers/InfoController.php';           // module Infos et alertes santé (Fadi)
-require_once __DIR__ . '/controllers/AdminInfoController.php';        // Infos et alertes santé : administration (Fadi)
-
-// Base créée avec une ancienne version de database.sql : répare la table utilisateur
-// (avant toute requête qui l'utilise). Vérifié une fois par session.
-AuthController::ensureUserSchema();
 
 // Une seule connexion à la fois : ferme cette session si le compte
 // s'est connecté ailleurs depuis (ou s'il a été supprimé)
@@ -92,9 +83,6 @@ if (!isset($routes[$page])) {
     echo '404 - Page not found';
     exit;
 }
-
-// Dossier médical : tant que le mode consultation est actif, seules ses pages sont accessibles
-DossierController::enforceConsultationMode($page);
 
 [$controllerClass, $method] = $routes[$page];
 $controller = new $controllerClass();

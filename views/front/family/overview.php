@@ -6,30 +6,6 @@
  * Variables : $alerts, $summary, $campaigns (+ celles de family_view.php)
  */
 ?>
-<?php if (isset($aiLeft)): /* gestionnaire ou aidant, IA activée */ ?>
-    <link rel="stylesheet" href="<?= e(asset('assets/css/ai.css')) ?>">
-    <div id="ai"></div>
-    <?php if (!empty($aiError)): ?><div class="alert alert-warning" role="alert"><?= e($aiError) ?></div><?php endif; ?>
-    <?php if (!empty($aiSummary)): ?>
-        <div class="lt-card lt-ai-card mb-4">
-            <h2 class="lt-ai-title"><span class="lt-ai-badge">IA</span> <?= e($t['fam_ai_summary_title']) ?></h2>
-            <p class="lt-ai-meta"><?= e(sprintf($t['fam_ai_summary_meta'], substr($aiSummary['date'], 0, 16), $aiSummary['author'])) ?></p>
-            <div class="lt-ai-result mb-2">
-                <p class="mb-2"><?= nl2br(e($aiSummary['summary'])) ?></p>
-                <?php if (!empty($aiSummary['actions'])): ?>
-                    <h3><?= e($t['fam_ai_summary_actions']) ?></h3>
-                    <ul class="mb-0"><?php foreach ($aiSummary['actions'] as $a): ?><li><?= e($a) ?></li><?php endforeach; ?></ul>
-                <?php endif; ?>
-            </div>
-            <p class="lt-ai-disclaimer mb-0"><?= e($t['ai_disclaimer']) ?></p>
-        </div>
-    <?php endif; ?>
-    <?php $aiCard = [
-        'id' => 'famAi', 'action' => 'index.php?page=family_ai_summary', 'hidden' => ['family_id' => $family->getId()],
-        'title' => $aiSummary ? $t['fam_ai_summary_again'] : $t['fam_ai_summary_title'], 'help' => $t['fam_ai_summary_help'],
-        'button' => $t['fam_ai_summary_btn'], 'busy' => $t['fam_ai_summary_busy'], 'consent' => $t['fam_ai_summary_consent'], 'left' => $aiLeft,
-    ]; require __DIR__ . '/../../partials/ai_card.php'; ?>
-<?php endif; ?>
 <div class="row">
     <div class="col-lg-8">
         <h3 class="title-color mb-3"><?= $t['fam_members_title'] ?></h3>
@@ -99,7 +75,7 @@
                 <h4 class="title-color mb-3"><i class="icofont-megaphone mr-2"></i><?= $t['fam_campaigns_title'] ?></h4>
                 <?php foreach ($campaigns as $c): ?>
                     <div class="lt-fam-alert lt-fam-alert-info"><i class="icofont-info-circle"></i>
-                        <span><?= e($c['titre']) ?><?php if (!empty($c['date_fin'])): ?><br><small><?= sprintf($t['fam_campaign_until'], e($c['date_fin'])) ?></small><?php endif; ?></span></div>
+                        <span><?= e($c['titre']) ?><br><small><?= sprintf($t['fam_campaign_until'], e($c['date_fin'])) ?></small></span></div>
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>

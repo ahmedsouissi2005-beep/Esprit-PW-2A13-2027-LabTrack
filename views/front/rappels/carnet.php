@@ -18,17 +18,21 @@
       <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
       <input type="hidden" name="carnet_action" value="add">
       <label for="carnet-titre"><?= e($t['rap_carnet_note_title']) ?></label>
-      <input id="carnet-titre" name="titre" maxlength="150" required placeholder="<?= e($t['rap_carnet_note_title_ph']) ?>">
+      <input id="carnet-titre" name="titre" data-rule="label" minlength="2" maxlength="150" required placeholder="<?= e($t['rap_carnet_note_title_ph']) ?>">
       <label for="carnet-rdv"><?= e($t['rap_carnet_link']) ?></label>
-      <select id="carnet-rdv" name="rendez_vous_id">
-        <option value="0"><?= e($t['rap_carnet_link_none']) ?></option>
+      <select id="carnet-rdv" name="rendez_vous_id" required>
+        <option value="" disabled selected><?= e($t['rap_carnet_choose_rdv']) ?></option>
         <?php foreach (($appointmentsForNotes ?? []) as $rdv): ?>
           <option value="<?= (int) $rdv['id'] ?>"><?= e(date('d/m/Y H:i', strtotime($rdv['date_rdv']))) ?> · <?= e($rdv['titre']) ?><?= !empty($rdv['medecin']) ? ' — ' . e($rdv['medecin']) : '' ?></option>
         <?php endforeach; ?>
       </select>
       <label for="carnet-contenu"><?= e($t['rap_carnet_content']) ?></label>
-      <textarea id="carnet-contenu" name="contenu" rows="7" maxlength="<?= RappelController::NOTE_MAX ?>" required placeholder="<?= e($t['rap_carnet_content_ph']) ?>"></textarea>
-      <button type="submit" class="btn btn-main"><?= e($t['rap_carnet_save']) ?></button>
+      <textarea id="carnet-contenu" name="contenu" data-rule="text" rows="7" minlength="1" maxlength="<?= RappelController::NOTE_MAX ?>" required placeholder="<?= e($t['rap_carnet_content_ph']) ?>"></textarea>
+      <?php if (!empty($appointmentsForNotes)): ?>
+        <button type="submit" class="btn btn-main"><?= e($t['rap_carnet_save']) ?></button>
+      <?php else: ?>
+        <p class="text-warning"><?= e($t['rap_carnet_need_rdv']) ?></p>
+      <?php endif; ?>
     </form>
   </section>
   <section class="lt-carnet-list">

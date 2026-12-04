@@ -152,7 +152,6 @@ return [
     'fam_card_contact'      => 'Emergency contact',
     'fam_card_contact_ph'   => 'E.g. Ahmed (son) 20 123 456',
     'fam_card_foot'         => 'LabTrack · information entered by the patient or their family',
-    'fam_card_from_dossier' => 'Empty fields completed from the person\'s medical record.',
     'fam_card_edit'         => 'Edit the emergency card',
     'fam_card_readonly'     => 'Only this member (or the manager / a caregiver for a dependent profile) can edit this card.',
     'fam_btn_print'         => 'Print / PDF',
@@ -226,6 +225,4 @@ return [
     'fam_admin_joined'      => 'Joined',
 
     // Alerte de stock (module Rappels & visites)
-    'fam_alert_stock' => '%s: %s, about %d day(s) of treatment left. Time to buy more.',
-    'fam_alert_stock_out' => '%s: %s, the box is empty.',
 ];

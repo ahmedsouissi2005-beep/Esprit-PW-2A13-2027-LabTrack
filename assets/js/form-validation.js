@@ -31,6 +31,13 @@
   var TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
   var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+  function isRealDate(value) {
+    if (!DATE_RE.test(value)) { return false; }
+    var parts = value.split('-').map(Number);
+    var date = new Date(parts[0], parts[1] - 1, parts[2]);
+    return date.getFullYear() === parts[0] && date.getMonth() === parts[1] - 1 && date.getDate() === parts[2];
+  }
+
   function messageFor(field, form) {
     var value = field.value.trim();
     var msg = function (key) { return form.getAttribute('data-msg-' + key) || ''; };
@@ -77,10 +84,26 @@
         if (!TIME_RE.test(value)) { return msg('time'); }
         break;
       case 'date':
-        if (!DATE_RE.test(value) || isNaN(new Date(value).getTime())) { return msg('date'); }
+        if (!isRealDate(value)) { return msg('date'); }
+        break;
+      case 'future-date':
+        if (!isRealDate(value) || value < new Date().toISOString().slice(0, 10)) { return msg('date'); }
+        break;
+      case 'dose':
+        // Quantité numérique strictement positive, suivie éventuellement d'une unité (mg, ml, comprimé...).
+        var doseMatch = value.match(/^((?:\d+(?:[.,]\d+)?|[.,]\d+))\s*([\p{L}µμ%][\p{L}µμ0-9/.-]{0,19})?$/u);
+        if (!doseMatch || Number(doseMatch[1].replace(',', '.')) <= 0) { return msg('count'); }
+        break;
+      case 'positive':
+        if (!/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(value) || Number(value.replace(',', '.')) <= 0) { return msg('count'); }
+        break;
+      case 'text':
+        var minLength = field.hasAttribute('minlength') ? Number(field.getAttribute('minlength')) : 0;
+        var maxLength = field.hasAttribute('maxlength') ? Number(field.getAttribute('maxlength')) : Infinity;
+        if (value.length < minLength || value.length > maxLength) { return msg('length'); }
         break;
       case 'count':
-        // nombre entier entre les attributs min et max du champ (stock, unités par prise)
+        // nombre entier entre les attributs min et max du champ (stock, unités par prise si renseignées)
         var n = Number(value);
         var min = field.hasAttribute('min') ? Number(field.getAttribute('min')) : -Infinity;
         var max = field.hasAttribute('max') ? Number(field.getAttribute('max')) : Infinity;
@@ -125,7 +148,7 @@
   }
 
   document.querySelectorAll('form[data-validate]').forEach(function (form) {
-    var fields = form.querySelectorAll('input[required], input[data-rule], input[data-match], textarea[required], select[required]');
+    var fields = form.querySelectorAll('input[required], input[data-rule], input[data-match], textarea[required], textarea[data-rule], select[required], select[data-rule]');
 
     // Vérification au fil de la saisie, une fois que l'utilisateur a quitté le champ
     fields.forEach(function (field) {
@@ -145,6 +168,18 @@
       var firstInvalid = null;
       fields.forEach(function (field) {
         if (!check(field, form) && !firstInvalid) { firstInvalid = field; }
+      });
+      // Les horaires d'un même médicament doivent être différents.
+      var hourFields = form.querySelectorAll('[name="heures[]"], [name="heures"]');
+      var seenHours = {};
+      hourFields.forEach(function (field) {
+        if (field.value && seenHours[field.value]) {
+          field.classList.add('is-invalid');
+          var feedback = feedbackFor(field);
+          feedback.textContent = 'Chaque heure de prise doit être différente.';
+          if (!firstInvalid) { firstInvalid = field; }
+        }
+        if (field.value) { seenHours[field.value] = true; }
       });
       if (firstInvalid) {
         e.preventDefault();

@@ -31,20 +31,6 @@ $voiceSentence = function (array $d) use ($t): string {
 ?>
 <div class="row">
     <div class="col-lg-8 mb-4">
-        <?php if (!empty($lowStock)): ?>
-            <!-- Boîtes bientôt vides : environ RappelController::STOCK_ALERT_DAYS jours de traitement ou moins -->
-            <div class="lt-stock-alert mb-4" role="status">
-                <strong><i class="icofont-warning-alt mr-1"></i><?= e($t['rap_stock_alert_title']) ?></strong>
-                <ul class="mb-0">
-                    <?php foreach ($lowStock as $ls): $lr = $ls['reminder']; $st = $ls['status']; ?>
-                        <li><?= e($st['out']
-                            ? sprintf($t['rap_stock_alert_out'], $lr->getMedicament())
-                            : sprintf($t['rap_stock_alert_line'], $lr->getMedicament(), $st['left'], $st['days'])) ?> <?= $ownerBadge($lr->getOwnerKey()) ?>
-                            <a class="lt-link small" href="<?= $tabUrl('medicines') ?>#stock-<?= $lr->getId() ?>"><?= e($t['rap_btn_refill']) ?></a></li>
-                    <?php endforeach; ?>
-                </ul>
-            </div>
-        <?php endif; ?>
 
         <div class="lt-card lt-card-compact">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">

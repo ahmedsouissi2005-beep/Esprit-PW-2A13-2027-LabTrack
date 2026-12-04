@@ -67,17 +67,6 @@ $age = $member->getAge();
                             <p><?= $t['fam_qr_scan'] ?></p>
                         </div>
                     <?php endif; ?>
-                    <?php if (!empty($translations) && !$translationDraft): ?>
-                        <div class="lt-urgence-tr">
-                            <?php foreach ($translations as $trLang => $tr): if ($trLang === $lang || implode('', $tr) === '') { continue; } ?>
-                                <p class="mb-1"><strong><?= e($t['fam_ai_lang_' . $trLang]) ?></strong> ·
-                                    <?php foreach (FamilyController::CARD_TR_FIELDS as $f): if ($tr[$f] === '') { continue; } ?>
-                                        <span dir="<?= $trLang === 'ar' ? 'rtl' : 'ltr' ?>"><?= e($t['fam_ai_field_' . $f . '_' . $trLang]) ?> : <?= e($tr[$f]) ?></span>
-                                    <?php endforeach; ?></p>
-                            <?php endforeach; ?>
-                        </div>
-                    <?php endif; ?>
-                    <?php if (!empty($card['from_dossier'])): ?><p class="lt-urgence-foot mb-0"><i class="icofont-file-document mr-1"></i><?= e($t['fam_card_from_dossier']) ?></p><?php endif; ?>
                     <p class="lt-urgence-foot"><?= $t['fam_card_foot'] ?><?= $card && !empty($card['updated_at']) ? ' · ' . e(substr($card['updated_at'], 0, 10)) : '' ?></p>
                 </div>
                 <div class="lt-no-print mt-3">
@@ -146,51 +135,6 @@ $age = $member->getAge();
                     </div>
                 <?php else: ?>
                     <div class="lt-fam-howto"><p class="mb-0"><i class="icofont-lock mr-1"></i><?= $t['fam_card_readonly'] ?></p></div>
-                <?php endif; ?>
-
-                <?php if ($canEdit && ($aiEnabled || $translations)): ?>
-                    <!-- Carte en 3 langues : l'IA traduit, la personne vérifie et corrige avant d'enregistrer -->
-                    <link rel="stylesheet" href="<?= e(asset('assets/css/ai.css')) ?>">
-                    <div class="lt-card lt-ai-card mt-4" id="translations">
-                        <h4 class="lt-ai-title"><span class="lt-ai-badge">IA</span> <?= e($t['fam_ai_tr_title']) ?></h4>
-                        <p class="lt-ai-help"><?= e($t['fam_ai_tr_help']) ?></p>
-                        <?php if ($translations): ?>
-                            <?php if ($translationDraft): ?><div class="lt-ai-banner"><?= e($t['fam_ai_tr_check']) ?></div><?php endif; ?>
-                            <form method="POST" action="index.php?page=family_card">
-                                <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
-                                <input type="hidden" name="form" value="translations_save">
-                                <input type="hidden" name="family_id" value="<?= $family->getId() ?>">
-                                <input type="hidden" name="member_id" value="<?= $member->getId() ?>">
-                                <?php foreach (FamilyController::CARD_LANGS as $trLang): ?>
-                                    <fieldset class="mb-3" dir="<?= $trLang === 'ar' ? 'rtl' : 'ltr' ?>">
-                                        <legend class="h6 mb-2"><?= e($t['fam_ai_lang_' . $trLang]) ?></legend>
-                                        <?php foreach (FamilyController::CARD_TR_FIELDS as $f): if (($card[$f] ?? '') === '' && ($translations[$trLang][$f] ?? '') === '') { continue; } ?>
-                                            <label class="small mb-1" for="tr-<?= $trLang ?>-<?= $f ?>"><?= e($t['fam_ai_field_' . $f . '_' . $trLang]) ?></label>
-                                            <textarea class="form-control mb-2" rows="2" maxlength="500" id="tr-<?= $trLang ?>-<?= $f ?>"
-                                                      name="tr[<?= $trLang ?>][<?= $f ?>]"><?= e($translations[$trLang][$f] ?? '') ?></textarea>
-                                        <?php endforeach; ?>
-                                    </fieldset>
-                                <?php endforeach; ?>
-                                <button type="submit" class="btn btn-main btn-round-full btn-sm"><?= e($t['fam_ai_tr_save']) ?></button>
-                            </form>
-                        <?php endif; ?>
-                        <?php if ($aiEnabled): ?>
-                            <form method="POST" action="index.php?page=family_card" class="lt-ai-form mt-3">
-                                <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
-                                <input type="hidden" name="form" value="translate">
-                                <input type="hidden" name="family_id" value="<?= $family->getId() ?>">
-                                <input type="hidden" name="member_id" value="<?= $member->getId() ?>">
-                                <label class="lt-ai-consent"><input type="checkbox" name="ai_consent" value="1" required>
-                                    <span><?= e($t['fam_ai_tr_consent']) ?></span></label>
-                                <div class="d-flex flex-wrap align-items-center mt-2" style="gap:12px">
-                                    <button type="submit" class="btn btn-outline-primary btn-round-full btn-sm" data-ai-busy="<?= e($t['fam_ai_tr_busy']) ?>">
-                                        <i class="icofont-magic mr-1"></i><?= e($translations ? $t['fam_ai_tr_again'] : $t['fam_ai_tr_btn']) ?></button>
-                                    <small class="text-muted"><?= e(sprintf($t['an_ai_left'], (int) $aiLeft)) ?></small>
-                                </div>
-                            </form>
-                            <script src="<?= e(asset('assets/js/ai-assist.js')) ?>"></script>
-                        <?php endif; ?>
-                    </div>
                 <?php endif; ?>
             </div>
         </div>

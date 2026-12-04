@@ -37,10 +37,6 @@ Ce document résume comment le module Gestion des utilisateurs applique le works
 | Rappels : modifier les données d'un autre (IDOR) | Chaque rappel / rendez-vous est relu avec « appartient à moi ou à un profil à charge d'une famille où je suis gestionnaire ou aidant » ; sinon « introuvable », aucune action | `RappelController::findReminder()`, `findAppointment()`, `ownersFor()` |
 | Rappels : prises falsifiées | Une prise ne peut être cochée que pour aujourd'hui ou un jour passé, pendant la durée du traitement ; une seule ligne par jour et par heure de prise (`UNIQUE`), l'heure doit être l'une de celles du rappel ; on garde qui a coché (`coche_par`) | `take()`, table `prise_medicament` |
 | Rappels : secret médical côté admin | Le backoffice n'affiche que des chiffres (rappels, rendez-vous, taux de prises), jamais les médicaments ni les motifs | `RappelController::admin()` |
-| Dossier médical : accès au dossier d'un autre | Chaque page lit le dossier « du compte connecté » ; une entrée est toujours cherchée avec son propriétaire (`findOwnEntry`) : changer l'id dans l'adresse ne donne rien | `DossierController` |
-| Dossier médical : médecin qui fouille l'appareil | **Mode consultation** : lecture seule, toutes les autres pages sont bloquées, sortie avec le mot de passe du patient (trop d'échecs = déconnexion), fermeture après inactivité | `enforceConsultationMode()`, `consultExit()`, `index.php` |
-| Dossier médical : admin qui consulte en cachette | Chaque consultation ou modification par un admin est enregistrée (`dossier_acces`) et affichée au patient sur sa page | `AdminDossierController`, `logAdminAccess()` |
-| Dossier d'un profil à charge | Seuls le gestionnaire et les aidants de sa famille peuvent l'ouvrir (« Dossier de : » vérifié côté serveur, comme les Rappels) | `DossierController::ownersFor()`, `currentOwner()` |
 | Admin trop curieux | Le backoffice des familles montre les membres et rôles, jamais les données de santé ni le contenu des messages | `adminFamilies()`, `adminFamily()` |
 
 ## Scénarios de test
@@ -70,8 +66,6 @@ Ce document résume comment le module Gestion des utilisateurs applique le works
 23. Rappels, accès : avec un autre compte, ouvrir `?page=rappel_form&id=` d'un rappel qui n'est pas à lui : « Élément introuvable ». Envoyer à la main le formulaire « Pris » ou « Supprimer » avec cet id : rien ne change en base.
 24. Rappels, validation : heure `25:99`, date de fin avant la date de début, nom de médicament vide : refusés en JavaScript, et aussi en PHP si on désactive le JavaScript.
 25. Rendez-vous : en créer un dans moins de 24 h puis rouvrir la page Rappels : un email de rappel est envoyé une seule fois (`rappel_envoye = 1`). Changer la date : il sera renvoyé. Annulé : il disparaît du calendrier de l'Espace famille.
-26. Dossier médical, accès : avec un autre compte, ouvrir `?page=dossier_entry&id=` d'une entrée qui n'est pas à lui : « entrée introuvable ». Envoyer le formulaire de suppression avec cet id : rien ne change.
-27. Mode consultation : l'activer, puis essayer d'ouvrir `?page=profile` : retour à la vue médecin. Saisir un mauvais mot de passe pour sortir plusieurs fois : déconnexion.
 
 ## Réponses aux questions de réflexion
 
