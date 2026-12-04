@@ -51,6 +51,15 @@ return [
     'rappel_stock'  => ['RappelController', 'refill'],            // POST : nouveau stock d'un médicament
     'rdv_ics'       => ['RappelController', 'exportCalendar'],    // agenda .ics : ?id= ou ?all=1
 
+    // ---------------- INFOS ET ALERTES SANTÉ (Fadi) ----------------
+    'infos'            => ['InfoController', 'index'],            // articles : recherche, filtres, pagination
+    'info_article'     => ['InfoController', 'show'],             // un article (?id=) + lien vers la source officielle
+    'info_favorites'   => ['InfoController', 'favorites'],        // mes favoris
+    'info_favorite'    => ['InfoController', 'toggleFavorite'],   // POST : ajouter / retirer un favori
+    'info_alerts'      => ['InfoController', 'alerts'],           // mes alertes (nouvel article, campagne, dépistage)
+    'info_alert_read'  => ['InfoController', 'markAlertRead'],    // POST : alerte lue (ou toutes)
+    'info_ai'          => ['InfoController', 'aiExplain'],        // POST : l'IA explique l'article simplement
+
     // ---------------- ESPACE FAMILLE (Ahmed) ----------------
     'family'             => ['FamilyController', 'familyHome'],       // mes familles, invitations reçues, créer
     'family_view'        => ['FamilyController', 'familyView'],       // tableau de bord (?id=&tab=)
@@ -83,6 +92,14 @@ return [
     'admin_entry_delete'   => ['AdminDossierController', 'entryDelete'],   // POST
     'admin_analyses'       => ['AnalyseController', 'admin'],              // analyses sanguines : chiffres seulement
     'admin_rappels'       => ['RappelController', 'admin'],          // rappels et rendez-vous : chiffres globaux
+    'admin_articles'       => ['AdminInfoController', 'articles'],         // infos santé : articles (CRUD)
+    'admin_article_form'   => ['AdminInfoController', 'articleForm'],
+    'admin_article_delete' => ['AdminInfoController', 'deleteArticle'],      // POST
+    'admin_article_import' => ['AdminInfoController', 'importArticles'],     // POST : importer les flux officiels
+    'admin_alerts'         => ['AdminInfoController', 'alerts'],           // infos santé : alertes (CRUD)
+    'admin_alert_form'     => ['AdminInfoController', 'alertForm'],
+    'admin_alert_delete'   => ['AdminInfoController', 'deleteAlert'],        // POST
+    'admin_alert_calendar' => ['AdminInfoController', 'calendarAlerts'],     // POST : alertes des journées de la santé
     'admin_families'      => ['FamilyController', 'adminFamilies'],   // familles : liste, recherche, statistiques
     'admin_family'        => ['FamilyController', 'adminFamily'],     // membres d'une famille (sans données de santé)
     'admin_family_delete' => ['FamilyController', 'adminDeleteFamily'],

@@ -1562,7 +1562,9 @@ class FamilyController extends Controller
     /** Campagnes de santé (module de Fadi) utiles à cette famille : enfants, aînés, tous */
     private function campaignsFor(array $members): array
     {
-        if (!$this->hasTable('campagne_sante')) {
+        $hasAlerts = $this->hasTable('alerte') && $this->scalar("SELECT COUNT(*) FROM information_schema.columns
+            WHERE table_schema = DATABASE() AND table_name = 'alerte' AND column_name = 'public'") > 0;
+        if (!$hasAlerts && !$this->hasTable('campagne_sante')) {
             return [];
         }
         $publics = ['tous'];
@@ -1576,10 +1578,27 @@ class FamilyController extends Controller
             }
         }
         $in = implode(',', array_map(fn($p) => $this->db->quote($p), array_unique($publics)));
-        return $this->db->query(
-            "SELECT titre, public, date_fin FROM campagne_sante
-             WHERE public IN ($in) AND CURDATE() BETWEEN date_debut AND date_fin ORDER BY date_fin LIMIT 5"
-        )->fetchAll();
+        $rows = [];
+        if ($hasAlerts) {
+            // Module Infos et alertes santé (Fadi) : campagnes et dépistages actifs, dans la langue de la personne,
+            // pour tout le monde ou pour l'âge des membres (enfants, aînés)
+            $stmt = $this->db->prepare(
+                "SELECT titre, public, date_fin FROM alerte
+                 WHERE type IN ('campagne', 'depistage') AND active = 1 AND langue = :l AND public IN ($in)
+                   AND (date_debut IS NULL OR date_debut <= CURDATE()) AND (date_fin IS NULL OR date_fin >= CURDATE())
+                 ORDER BY date_fin IS NULL, date_fin, id DESC LIMIT 5"
+            );
+            $stmt->execute(['l' => AuthController::getLang()]);
+            $rows = $stmt->fetchAll();
+        }
+        if ($this->hasTable('campagne_sante')) {   // ancienne table du contrat, toujours lue
+            $rows = array_merge($rows, $this->db->query(
+                "SELECT titre, public, date_fin FROM campagne_sante
+                 WHERE public IN ($in) AND CURDATE() BETWEEN date_debut AND date_fin ORDER BY date_fin LIMIT 5"
+            )->fetchAll());
+        }
+        usort($rows, fn($x, $y) => [$x['date_fin'] === null, (string) $x['date_fin']] <=> [$y['date_fin'] === null, (string) $y['date_fin']]);
+        return array_slice($rows, 0, 5);
     }
 
     // ==============================================================

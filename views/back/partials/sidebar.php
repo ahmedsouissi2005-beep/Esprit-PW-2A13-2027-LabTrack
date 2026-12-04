@@ -43,10 +43,12 @@ $icon = [
             <!-- Les autres modules de LabTrack seront ajoutés ici par chaque membre du groupe -->
             <p class="nav-heading"><?= $t['menu_modules'] ?></p>
             <ul class="nav-list">
-                <?php foreach (['mod_infos', 'mod_etsi'] as $module): ?>
+                <?php foreach (['mod_etsi'] as $module): ?>
                     <li><span class="nav-item-link lt-nav-soon" title="<?= $t['soon'] ?>"><?= $icon['module'] ?><span class="nav-label"><?= $t[$module] ?></span></span></li>
                 <?php endforeach; ?>
                 <!-- Modules disponibles -->
+                <li><a class="nav-item-link <?= isActive('admin_articles', $currentPage) ?>" href="index.php?page=admin_articles" <?= ariaCurrent('admin_articles', $currentPage) ?>><?= $icon['module'] ?><span class="nav-label"><?= $t['adm_articles'] ?></span></a></li>
+                <li><a class="nav-item-link <?= isActive('admin_alerts', $currentPage) ?>" href="index.php?page=admin_alerts" <?= ariaCurrent('admin_alerts', $currentPage) ?>><?= $icon['module'] ?><span class="nav-label"><?= $t['adm_alerts'] ?></span></a></li>
                 <li><a class="nav-item-link <?= isActive('admin_dossiers', $currentPage) ?>" href="index.php?page=admin_dossiers" <?= ariaCurrent('admin_dossiers', $currentPage) ?>><?= $icon['module'] ?><span class="nav-label"><?= $t['mod_dossier'] ?></span></a></li>
                 <li><a class="nav-item-link <?= isActive('admin_rappels', $currentPage) ?>" href="index.php?page=admin_rappels" <?= ariaCurrent('admin_rappels', $currentPage) ?>><?= $icon['module'] ?><span class="nav-label"><?= $t['mod_rappels'] ?></span></a></li>
                 <li><a class="nav-item-link <?= isActive('admin_analyses', $currentPage) ?>" href="index.php?page=admin_analyses" <?= ariaCurrent('admin_analyses', $currentPage) ?>><?= $icon['module'] ?><span class="nav-label"><?= $t['mod_analyses'] ?></span></a></li>

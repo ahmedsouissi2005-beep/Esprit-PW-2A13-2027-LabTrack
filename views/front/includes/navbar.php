@@ -57,6 +57,7 @@ $isAdmin  = ($_SESSION['role'] ?? '') === 'admin';
                     <?php if ($isLogged): ?>
                         <li class="nav-item <?= navActive('dashboard', $currentPage) ?>"><a class="nav-link" href="index.php?page=dashboard"><?= $t['nav_dashboard'] ?></a></li>
                         <li class="nav-item <?= navActive('rappels', $currentPage) ?>"><a class="nav-link" href="index.php?page=rappels"><?= $t['rap_nav'] ?></a></li>
+                        <li class="nav-item <?= in_array($currentPage, ['infos', 'info_favorites', 'info_alerts'], true) ? 'active' : '' ?>"><a class="nav-link" href="index.php?page=infos"><?= $t['nav_infos'] ?></a></li>
                         <li class="nav-item <?= navActive('dossier', $currentPage) ?>"><a class="nav-link" href="index.php?page=dossier"><?= $t['dm_nav'] ?></a></li>
                         <li class="nav-item <?= navActive('analyses', $currentPage) ?>"><a class="nav-link" href="index.php?page=analyses"><?= $t['an_nav'] ?></a></li>
                         <li class="nav-item <?= navActive('family', $currentPage) ?>"><a class="nav-link" href="index.php?page=family"><?= $t['fam_nav'] ?></a></li>

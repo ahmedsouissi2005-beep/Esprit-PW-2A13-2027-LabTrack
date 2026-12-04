@@ -99,7 +99,7 @@
                 <h4 class="title-color mb-3"><i class="icofont-megaphone mr-2"></i><?= $t['fam_campaigns_title'] ?></h4>
                 <?php foreach ($campaigns as $c): ?>
                     <div class="lt-fam-alert lt-fam-alert-info"><i class="icofont-info-circle"></i>
-                        <span><?= e($c['titre']) ?><br><small><?= sprintf($t['fam_campaign_until'], e($c['date_fin'])) ?></small></span></div>
+                        <span><?= e($c['titre']) ?><?php if (!empty($c['date_fin'])): ?><br><small><?= sprintf($t['fam_campaign_until'], e($c['date_fin'])) ?></small><?php endif; ?></span></div>
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>

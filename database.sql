@@ -421,3 +421,71 @@ CREATE TABLE IF NOT EXISTS famille_ia (
     CONSTRAINT fk_famille_ia_famille FOREIGN KEY (famille_id) REFERENCES famille(id) ON DELETE CASCADE,
     CONSTRAINT fk_famille_ia_user FOREIGN KEY (user_id) REFERENCES utilisateur(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- INFOS ET ALERTES SANTÉ (Fadi)
+-- Tables aussi créées au premier usage (InfoController::ensureTables). Articles et alertes de démonstration :
+-- docs/infos_demo.sql. Les campagnes et dépistages actifs sont aussi montrés aux familles (Espace famille).
+-- ============================================================
+CREATE TABLE IF NOT EXISTS article (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    titre       VARCHAR(200) NOT NULL,
+    resume      VARCHAR(300) NOT NULL,
+    contenu     MEDIUMTEXT NOT NULL,
+    categorie   ENUM('diabete','tension','cholesterol','cancer','nutrition','prevention','autre') NOT NULL DEFAULT 'prevention',
+    source      ENUM('oms','ministere','autre') NOT NULL DEFAULT 'oms',
+    source_url  VARCHAR(255) NOT NULL,
+    langue      ENUM('fr','ar','en') NOT NULL DEFAULT 'fr',
+    publie      TINYINT(1) NOT NULL DEFAULT 0,
+    auteur_id   INT NULL DEFAULT NULL,
+    created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_article_auteur FOREIGN KEY (auteur_id) REFERENCES utilisateur(id) ON DELETE SET NULL,
+    INDEX idx_article_filtre (publie, langue, categorie)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS favori (
+    user_id    INT NOT NULL,
+    article_id INT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, article_id),
+    CONSTRAINT fk_favori_user    FOREIGN KEY (user_id)    REFERENCES utilisateur(id) ON DELETE CASCADE,
+    CONSTRAINT fk_favori_article FOREIGN KEY (article_id) REFERENCES article(id)     ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS alerte (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    type       ENUM('article','campagne','depistage') NOT NULL DEFAULT 'campagne',
+    titre      VARCHAR(150) NOT NULL,
+    message    VARCHAR(500) NOT NULL,
+    langue     ENUM('fr','ar','en') NOT NULL DEFAULT 'fr',
+    public     ENUM('tous','enfants','aines') NOT NULL DEFAULT 'tous',   -- lu par l'Espace famille
+    date_debut DATE NULL DEFAULT NULL,
+    date_fin   DATE NULL DEFAULT NULL,
+    article_id INT NULL DEFAULT NULL,
+    active     TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_alerte_article FOREIGN KEY (article_id) REFERENCES article(id) ON DELETE SET NULL,
+    INDEX idx_alerte_filtre (active, langue, date_fin)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS alerte_lue (
+    user_id   INT NOT NULL,
+    alerte_id INT NOT NULL,
+    lue_le    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, alerte_id),
+    CONSTRAINT fk_lue_user   FOREIGN KEY (user_id)   REFERENCES utilisateur(id) ON DELETE CASCADE,
+    CONSTRAINT fk_lue_alerte FOREIGN KEY (alerte_id) REFERENCES alerte(id)      ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Article expliqué simplement par l'IA : une explication par article et par langue, partagée par tous
+-- les patients (un seul appel), effacée quand l'administrateur modifie l'article.
+CREATE TABLE IF NOT EXISTS article_ia (
+    article_id INT NOT NULL,
+    langue     ENUM('fr','en','ar') NOT NULL,
+    contenu    TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (article_id, langue),
+    CONSTRAINT fk_article_ia FOREIGN KEY (article_id) REFERENCES article(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
