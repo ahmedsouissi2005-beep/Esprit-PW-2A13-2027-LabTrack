@@ -60,7 +60,8 @@ $isAdmin  = ($_SESSION['role'] ?? '') === 'admin';
                         <li class="nav-item <?= in_array($currentPage, ['infos', 'info_favorites', 'info_alerts'], true) ? 'active' : '' ?>"><a class="nav-link" href="index.php?page=infos"><?= $t['nav_infos'] ?></a></li>
                         <li class="nav-item <?= navActive('dossier', $currentPage) ?>"><a class="nav-link" href="index.php?page=dossier"><?= $t['dm_nav'] ?></a></li>
                         <li class="nav-item <?= navActive('analyses', $currentPage) ?>"><a class="nav-link" href="index.php?page=analyses"><?= $t['an_nav'] ?></a></li>
-                        <li class="nav-item <?= navActive('family', $currentPage) ?>"><a class="nav-link" href="index.php?page=family"><?= $t['fam_nav'] ?></a></li>
+                        <?php $famUnread = FamilyController::unreadTotal((int) $_SESSION['user_id']); ?>
+                        <li class="nav-item <?= navActive('family', $currentPage) ?>"><a class="nav-link lt-nav-dot-wrap" href="index.php?page=family"><?= $t['fam_nav'] ?><span class="lt-dot" id="famDot" <?= $famUnread ? '' : 'hidden' ?> title="<?= e(sprintf($t['fam_msg_unread'], $famUnread)) ?>"></span></a></li>
                         <li class="nav-item <?= navActive('profile', $currentPage) ?>"><a class="nav-link" href="index.php?page=profile"><?= $t['nav_profile'] ?></a></li>
                         <?php if ($isAdmin): ?>
                             <li class="nav-item"><a class="nav-link" href="index.php?page=admin"><?= $t['nav_admin'] ?></a></li>
