@@ -35,9 +35,9 @@ This project was developed as part of the **Web Technologies Project (Projet Web
 | # | Module | Description | Status |
 |---|---|---|---|
 | — | **User management** | Accounts, roles (patient, admin), preferred language, profile, admin back office | ✅ Done |
-| 1 | Blood tests | Results explained simply in Arabic and French, comparison of two reports, questions to ask the doctor | 🚧 In progress |
-| 2 | Reminders & visits | Medicine reminders with doses ticked "taken / missed", appointments with email reminder, 30-day tracking, printable medication plan, **voice reminders** read aloud in Arabic, French or English (browser speech synthesis, no external service), for yourself and the family's dependent profiles | ✅ Done |
-| 3 | Health news & alerts | Reliable articles (WHO, Ministry of Health), favourites, alerts (campaigns, screening) | 🚧 In progress |
+| 1 | Blood tests | Report reader, results explained simply in Arabic and French, comparison of two reports, questions to ask the doctor, link with the medical record, free AI assistant ([details](docs/ANALYSES.md)) | ✅ Done |
+| 2 | Reminders & visits | Medicine reminders with doses ticked "taken / missed", appointments with email reminder, 30-day tracking, printable medication plan, **voice reminders** read aloud in Arabic, French or English (browser speech synthesis, no external service), for yourself and the family's dependent profiles, input controls, admin management and AI assistant (sentence or prescription to reminder) | ✅ Done |
+| 3 | Health news & alerts | Reliable articles (WHO, Ministry of Health) imported weekly for review, "Pour vous" articles from the patient's own record, favourites, alerts (campaigns, screening) with audience, AI "explain simply" ([details](docs/INFOS_ALERTES.md)) | ✅ Done |
 | 4 | Medical record | Essentials (blood group, allergies, diseases, emergency contact), health journal, test results with trend charts, consultation mode for the doctor ([details](docs/DOSSIER_MEDICAL.md)) | ✅ Done |
 | 5 | "What if…" program | Lifestyle scenarios ("I continue" vs "I change") and a personalised plan, without alarmism | 🚧 In progress |
 | 6 | Family space | Invitation by private code, consent, roles, dependent profiles, family calendar, statistics, emergency card with QR code, messages ([details](docs/FAMILY_SPACE.md)) | ✅ Done |
