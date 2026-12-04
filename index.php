@@ -39,7 +39,7 @@ header('X-Frame-Options: DENY');                 // anti clickjacking
 header('X-Content-Type-Options: nosniff');       // empêche le MIME-sniffing
 header('Referrer-Policy: strict-origin-when-cross-origin');
 // Le site n'utilise ni caméra, ni micro, ni géolocalisation : on les interdit
-header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+header('Permissions-Policy: camera=(), microphone=(self), geolocation=()'); // micro : dictée de l'assistant IA, sur LabTrack seulement
 if ($isHttps) {
     header('Strict-Transport-Security: max-age=31536000'); // HSTS : toujours HTTPS ensuite
 }

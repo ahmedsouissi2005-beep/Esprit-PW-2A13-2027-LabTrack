@@ -137,6 +137,7 @@ CREATE TABLE IF NOT EXISTS fiche_urgence (
     traitements     TEXT NULL,
     contact_urgence VARCHAR(150) NULL,
     token           CHAR(32) NULL UNIQUE,
+    traductions     TEXT NULL DEFAULT NULL,   -- assistant IA : {"fr"|"ar"|"en": {allergies, maladies, traitements}}, vérifié avant d'être enregistré
     updated_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_fiche_user FOREIGN KEY (user_id) REFERENCES utilisateur(id) ON DELETE CASCADE,
     CONSTRAINT fk_fiche_membre FOREIGN KEY (membre_id) REFERENCES famille_membre(id) ON DELETE CASCADE
@@ -393,13 +394,30 @@ CREATE TABLE IF NOT EXISTS bilan_ia (
     CONSTRAINT fk_ia_user FOREIGN KEY (user_id) REFERENCES utilisateur(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ia_appel : journal des appels à l'IA (limite de 20 par compte et par jour, chiffres du backoffice).
+-- ia_appel : journal des appels à l'IA de tous les modules (limite commune de 20 par compte et par jour).
+-- Types : lecture, explication, question (Analyses) ; famille, carte (Espace famille) ; d'autres modules peuvent en ajouter.
 CREATE TABLE IF NOT EXISTS ia_appel (
     id         INT AUTO_INCREMENT PRIMARY KEY,
     user_id    INT NULL,
-    type       ENUM('lecture','explication','question') NOT NULL,
+    type       VARCHAR(20) NOT NULL,
     reussi     TINYINT(1) NOT NULL DEFAULT 1,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY idx_appel_user (user_id, created_at),
     CONSTRAINT fk_appel_user FOREIGN KEY (user_id) REFERENCES utilisateur(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- Espace famille (Ahmed) : résumés de la semaine écrits par l'assistant IA (gestionnaire et aidants)
+-- Table aussi créée automatiquement au premier usage (FamilyController::ensureAiTable).
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS famille_ia (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    famille_id INT NOT NULL,
+    user_id    INT NULL,
+    langue     CHAR(2) NOT NULL,
+    contenu    TEXT NOT NULL,                 -- JSON : {"summary": "...", "actions": ["..."]}
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_famille_ia (famille_id, created_at),
+    CONSTRAINT fk_famille_ia_famille FOREIGN KEY (famille_id) REFERENCES famille(id) ON DELETE CASCADE,
+    CONSTRAINT fk_famille_ia_user FOREIGN KEY (user_id) REFERENCES utilisateur(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
