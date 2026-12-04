@@ -61,7 +61,9 @@ require_once __DIR__ . '/controllers/FamilyController.php';
 require_once __DIR__ . '/controllers/RappelController.php';
 require_once __DIR__ . '/controllers/DossierController.php';        // module Dossier médical (Fatma)
 require_once __DIR__ . '/controllers/AdminDossierController.php';
-require_once __DIR__ . '/controllers/AnalyseController.php';        // module Analyses sanguines (Ismail)
+require_once __DIR__ . '/controllers/AnalyseController.php';
+require_once __DIR__ . '/controllers/InfoController.php';           // module Infos et alertes santé (Fadi)
+require_once __DIR__ . '/controllers/AdminInfoController.php';        // Infos et alertes santé : administration (Fadi)
 
 // Base créée avec une ancienne version de database.sql : répare la table utilisateur
 // (avant toute requête qui l'utilise). Vérifié une fois par session.

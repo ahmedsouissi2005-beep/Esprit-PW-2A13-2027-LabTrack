@@ -1,0 +1,148 @@
+/* ==========================================================================
+   LabTrack - module "Infos et alertes santé" (pages patient)
+   Reprend les variables de la charte définies dans labtrack.css
+   ========================================================================== */
+
+/* ---------- Onglets : articles / favoris / alertes ---------- */
+.inf-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; padding: 0; list-style: none; border-bottom: 2px solid var(--lt-gray); }
+.inf-tabs a {
+  display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; margin-bottom: -2px;
+  color: var(--lt-navy); font-weight: 600; border-bottom: 3px solid transparent;
+}
+.inf-tabs a:hover { color: var(--lt-green); }
+.inf-tabs a.active { color: var(--lt-green); border-bottom-color: var(--lt-green); }
+.inf-count {
+  min-width: 22px; padding: 0 7px; border-radius: 11px; font-size: 12px; line-height: 22px; text-align: center;
+  background: var(--lt-gray); color: var(--lt-navy);
+}
+.inf-count.is-alert { background: var(--lt-terracotta); color: #fff; }
+
+/* ---------- Bandeau d'alertes ---------- */
+.inf-banner {
+  display: flex; align-items: flex-start; gap: 14px; margin-bottom: 14px; padding: 14px 18px;
+  background: var(--lt-terracotta-light); border-inline-start: 4px solid var(--lt-terracotta); border-radius: 6px;
+}
+.inf-banner i { font-size: 22px; color: var(--lt-terracotta); margin-top: 2px; }
+.inf-banner strong { color: var(--lt-brown); display: block; }
+.inf-banner p { margin: 2px 0 0; font-size: 14px; }
+
+/* ---------- Filtres ---------- */
+.inf-filters { background: #fff; border-radius: 10px; padding: 18px 20px; margin-bottom: 26px; box-shadow: 0 6px 30px rgba(30, 58, 95, .08); }
+.inf-filters .form-control { height: 46px; border-radius: 6px; }
+.inf-filters label { font-size: 13px; font-weight: 600; color: var(--lt-navy); margin-bottom: 4px; }
+/* Recherche sur UNE ligne (écran large) : compatible Bootstrap 4 et 5 (.form-row n'existe plus en Bootstrap 5) */
+.inf-filters .form-row { display: flex; flex-wrap: wrap; align-items: flex-end; margin-left: -8px; margin-right: -8px; }
+.inf-filters .form-row > div { width: 100%; max-width: 100%; padding-left: 8px; padding-right: 8px; }
+.inf-filters .btn { width: 100%; }
+@media (min-width: 768px) {
+    .inf-filters .form-row > .col-md-6 { width: 50%; }
+}
+@media (min-width: 992px) {
+    .inf-filters .form-row > .col-lg-4 { width: 33.3333%; }
+    .inf-filters .form-row > .col-lg-3 { width: 25%; }
+    .inf-filters .form-row > .col-lg-2 { width: 16.6667%; }
+}
+.inf-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 18px; font-size: 14px; color: #6F665F; }
+
+/* ---------- Cartes d'articles ---------- */
+.inf-card {
+  height: 100%; display: flex; flex-direction: column; background: #fff; border-radius: 10px; padding: 24px;
+  border-top: 4px solid var(--lt-green); box-shadow: 0 6px 30px rgba(30, 58, 95, .08);
+}
+.inf-card.src-oms { border-top-color: var(--lt-navy); }
+.inf-card.src-ministere { border-top-color: var(--lt-green); }
+.inf-card.src-autre { border-top-color: var(--lt-terracotta); }
+.inf-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.inf-badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; background: var(--lt-gray); color: var(--lt-brown); }
+.inf-badge.src-oms { background: #E3EAF3; color: var(--lt-navy); }
+.inf-badge.src-ministere { background: var(--lt-green-light); color: #23724A; }
+.inf-badge.src-autre { background: var(--lt-terracotta-light); color: #9b2c1c; }
+.inf-badge.is-draft { background: #FFF3CD; color: #7a5a00; }
+.inf-card h3 { font-size: 20px; line-height: 1.35; margin-bottom: 10px; }
+.inf-card h3 a { color: var(--lt-navy); }
+.inf-card h3 a:hover { color: var(--lt-green); }
+.inf-card p.inf-resume { flex: 1; font-size: 15px; margin-bottom: 16px; }
+.inf-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: #6F665F; }
+.inf-card-foot form { margin: 0; }
+
+/* ---------- Bouton favori (étoile) ---------- */
+.inf-fav {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid #d9dcd6; border-radius: 20px;
+  background: #fff; color: #6F665F; font-size: 13px; font-weight: 600; cursor: pointer; line-height: 1.4;
+}
+.inf-fav:hover { border-color: var(--lt-terracotta); color: var(--lt-terracotta); }
+.inf-fav.is-fav { background: var(--lt-terracotta-light); border-color: var(--lt-terracotta); color: var(--lt-terracotta); }
+.inf-fav i { font-size: 15px; }
+
+/* ---------- Pagination ---------- */
+.inf-pager { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 34px 0 0; padding: 0; list-style: none; }
+.inf-pager a, .inf-pager span {
+  display: inline-block; min-width: 40px; padding: 8px 12px; text-align: center; border-radius: 6px;
+  background: #fff; color: var(--lt-navy); border: 1px solid #d9dcd6;
+}
+.inf-pager a:hover { border-color: var(--lt-green); color: var(--lt-green); }
+.inf-pager .current { background: var(--lt-green); border-color: var(--lt-green); color: #fff; }
+.inf-pager .disabled { opacity: .45; }
+
+/* ---------- Page d'un article ---------- */
+.inf-article { background: #fff; border-radius: 10px; padding: 40px; border-top: 4px solid var(--lt-green); box-shadow: 0 6px 30px rgba(30, 58, 95, .08); }
+.inf-article .inf-lead { font-size: 19px; color: var(--lt-navy); margin-bottom: 24px; }
+.inf-article .inf-body p { font-size: 17px; line-height: 1.8; margin-bottom: 18px; }
+.inf-source {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  margin-top: 28px; padding: 18px 20px; background: var(--lt-green-light); border-radius: 8px;
+}
+.inf-source small { display: block; color: #6F665F; }
+.inf-note { margin-top: 20px; padding: 12px 16px; font-size: 13px; color: #6F665F; background: var(--lt-gray); border-radius: 6px; }
+.inf-draft { margin-bottom: 18px; padding: 10px 16px; background: #FFF3CD; border-radius: 6px; color: #7a5a00; font-weight: 600; }
+.inf-related { margin: 0; padding: 0; list-style: none; }
+.inf-related li { padding: 10px 0; border-bottom: 1px solid var(--lt-gray); }
+.inf-related li:last-child { border-bottom: 0; }
+
+/* ---------- Alertes ---------- */
+.inf-alert {
+  display: flex; gap: 16px; align-items: flex-start; margin-bottom: 14px; padding: 18px 20px; background: #fff; border-radius: 10px;
+  border-inline-start: 5px solid var(--lt-gray); box-shadow: 0 6px 30px rgba(30, 58, 95, .06);
+}
+.inf-alert.is-new { border-inline-start-color: var(--lt-terracotta); }
+.inf-alert.t-depistage.is-new { border-inline-start-color: var(--lt-navy); }
+.inf-alert.t-article.is-new { border-inline-start-color: var(--lt-green); }
+.inf-alert-icon {
+  flex: 0 0 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 22px; background: var(--lt-terracotta-light); color: var(--lt-terracotta);
+}
+.inf-alert.t-depistage .inf-alert-icon { background: #E3EAF3; color: var(--lt-navy); }
+.inf-alert.t-article .inf-alert-icon { background: var(--lt-green-light); color: var(--lt-green); }
+.inf-alert-body { flex: 1; }
+.inf-alert-body h3 { font-size: 18px; margin: 0 0 4px; }
+.inf-alert-body p { margin: 0 0 8px; font-size: 15px; }
+.inf-alert-meta { font-size: 13px; color: #6F665F; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.inf-alert form { margin: 0; }
+.inf-new-tag { display: inline-block; margin-inline-start: 8px; padding: 1px 8px; font-size: 11px; border-radius: 10px; background: var(--lt-terracotta); color: #fff; vertical-align: middle; }
+
+.inf-empty { text-align: center; padding: 50px 20px; background: #fff; border-radius: 10px; color: #6F665F; }
+.inf-empty i { display: block; font-size: 44px; color: var(--lt-green); margin-bottom: 10px; }
+
+@media (max-width: 575px) {
+  .inf-article { padding: 24px 18px; }
+  .inf-alert { flex-direction: column; }
+}
+/* « Pour vous » : articles choisis d'après le dossier médical et les résultats du patient */
+.inf-views { display: inline-flex; gap: 4px; padding: 4px; margin: 0 0 18px; background: #f3f1ee; border-radius: 50px; }
+.inf-views a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border-radius: 50px; color: #6F665F; font-weight: 600; font-size: 14px; text-decoration: none; }
+.inf-views a.active { background: var(--lt-green); color: #fff; }
+/* « Articles pour : Moi / Mamie » (gestionnaire ou aidant d'une famille) */
+.inf-owner { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -6px 0 18px; }
+.inf-owner-label { color: #6F665F; font-size: 14px; font-weight: 600; margin-inline-end: 4px; }
+.inf-owner a { padding: 5px 14px; border: 1px solid #e3ded8; border-radius: 50px; color: #4a433d; font-size: 14px; text-decoration: none; background: #fff; }
+.inf-owner a:hover { border-color: var(--lt-green); }
+.inf-owner a.active { border-color: var(--lt-green); background: #eef7f1; color: var(--lt-green); font-weight: 600; }
+.inf-views a:hover:not(.active) { color: var(--lt-green); }
+.inf-foryou { background: #eef7f1; border-inline-start: 5px solid var(--lt-green); border-radius: 12px; padding: 16px 18px; margin-bottom: 22px; }
+.inf-foryou.is-empty { background: #faf7f2; border-inline-start-color: var(--lt-terracotta); }
+.inf-foryou h2 { font-size: 1.1rem; margin: 0 0 6px; color: var(--lt-brown); }
+.inf-foryou-list { list-style: none; padding: 0; margin: 0 0 8px; }
+.inf-foryou-list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; padding: 4px 0; }
+.inf-foryou-cat { background: var(--lt-green); color: #fff; border-radius: 50px; padding: 2px 12px; font-size: 13px; font-weight: 600; }
+.inf-foryou-why { font-size: 14px; color: #4f4741; }
+.inf-foryou-private { font-size: 12px; color: #7a716a; }
