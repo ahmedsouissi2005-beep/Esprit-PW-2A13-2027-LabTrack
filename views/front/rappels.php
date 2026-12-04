@@ -75,7 +75,7 @@ $tabUrl = fn(string $tab): string => 'index.php?page=rappels&amp;tab=' . $tab . 
             </div>
         <?php endif; ?>
         <?php if (!empty($flash)): ?>
-            <div class="alert alert-<?= ($flash['type'] ?? '') === 'success' ? 'success' : 'danger' ?>"><?= e($t[$flash['message']] ?? '') ?></div>
+            <div class="alert alert-<?= ($flash['type'] ?? '') === 'success' ? 'success' : 'danger' ?>"><?= e(vsprintf($t[$flash['message']] ?? '', $flash['args'] ?? [])) ?></div>
         <?php endif; ?>
         <?php if (count($owners) > 1): ?>
             <form method="get" action="index.php" class="lt-personal-filter">
@@ -91,6 +91,16 @@ $tabUrl = fn(string $tab): string => 'index.php?page=rappels&amp;tab=' . $tab . 
         <?php endif; ?>
 
         <div class="lt-personal-content">
+            <?php if (!empty($aiEnabled) && in_array($tab, ['overview', 'medicines', 'appointments'], true)): ?>
+                <?php if (!empty($aiError)): ?><div class="alert alert-warning" id="ai" role="alert"><?= e($aiError) ?></div><?php endif; ?>
+                <?php $aiCard = [
+                    'id' => 'rapAi', 'action' => 'index.php?page=rappel_ai', 'hidden' => ['back' => $tab],
+                    'title' => $t['rap_ai_title'], 'help' => $t['rap_ai_help'],
+                    'text' => true, 'mic' => true, 'textLabel' => $t['rap_ai_text_label'], 'placeholder' => $t['rap_ai_placeholder'], 'value' => $aiText,
+                    'file' => true, 'fileLabel' => $t['rap_ai_file_label'],
+                    'button' => $t['rap_ai_btn'], 'busy' => $t['rap_ai_busy'], 'consent' => $t['rap_ai_consent'], 'left' => $aiLeft,
+                ]; require __DIR__ . '/../partials/ai_card.php'; ?>
+            <?php endif; ?>
             <?php require __DIR__ . '/rappels/' . $tab . '.php'; ?>
         </div>
     </div>

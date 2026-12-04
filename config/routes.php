@@ -50,6 +50,7 @@ return [
     'rappels_print' => ['RappelController', 'printPlan'],         // plan de prise imprimable (?owner=)
     'rappel_stock'  => ['RappelController', 'refill'],            // POST : nouveau stock d'un médicament
     'rdv_ics'       => ['RappelController', 'exportCalendar'],    // agenda .ics : ?id= ou ?all=1
+    'rappel_ai'     => ['RappelController', 'aiAssist'],          // POST : assistant IA (phrase dictée / tapée, ou photo d'ordonnance)
 
     // ---------------- INFOS ET ALERTES SANTÉ (Fadi) ----------------
     'infos'            => ['InfoController', 'index'],            // articles : recherche, filtres, pagination
@@ -91,7 +92,7 @@ return [
     'admin_entry_form'     => ['AdminDossierController', 'entryForm'],     // ajout (?dossier_id=) / modification (?id=)
     'admin_entry_delete'   => ['AdminDossierController', 'entryDelete'],   // POST
     'admin_analyses'       => ['AnalyseController', 'admin'],              // analyses sanguines : chiffres seulement
-    'admin_rappels'       => ['RappelController', 'admin'],          // rappels et rendez-vous : chiffres globaux
+    'admin_rappels'       => ['RappelController', 'admin'],          // CRUD des rappels, prises et rendez-vous par propriétaire
     'admin_articles'       => ['AdminInfoController', 'articles'],         // infos santé : articles (CRUD)
     'admin_article_form'   => ['AdminInfoController', 'articleForm'],
     'admin_article_delete' => ['AdminInfoController', 'deleteArticle'],      // POST

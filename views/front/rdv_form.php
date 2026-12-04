@@ -37,8 +37,17 @@ $editing = $rdv !== null;
                     <?php if (!empty($errors)): ?>
                         <div class="alert alert-danger"><?php foreach ($errors as $error): ?><div><?= e($error) ?></div><?php endforeach; ?></div>
                     <?php endif; ?>
+                    <?php if (!empty($aiStep)): ?>
+                        <div class="lt-ai-banner" role="status">
+                            <strong><span class="lt-ai-badge">IA</span> <?= e($aiStep['total'] > 1 ? sprintf($t['rap_ai_banner_n'], $aiStep['index'], $aiStep['total']) : $t['rap_ai_banner']) ?></strong>
+                            <div class="small mt-1"><?= e($t['rap_ai_banner_help']) ?>
+                                <a class="lt-link ml-1" href="index.php?page=rdv_form&amp;ai=skip"><?= e($t['rap_ai_skip_rdv']) ?></a></div>
+                        </div>
+                        <link rel="stylesheet" href="<?= e(asset('assets/css/ai.css')) ?>">
+                    <?php endif; ?>
                     <form class="appoinment-form" method="POST" action="index.php?page=rdv_form<?= $editing ? '&amp;id=' . $rdv->getId() : '' ?>" <?= validationAttrs($t) ?>>
                         <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                        <?php if (!empty($aiStep)): ?><input type="hidden" name="ai_draft" value="1"><?php endif; ?>
                         <?php if (count($owners) > 1): ?>
                             <div class="form-group">
                                 <label for="owner"><?= $t['rap_for'] ?></label>
@@ -53,13 +62,13 @@ $editing = $rdv !== null;
                         <?php endif; ?>
                         <div class="form-group">
                             <label for="titre"><?= $t['rap_titre'] ?></label>
-                            <input type="text" id="titre" name="titre" class="form-control" required data-rule="label" maxlength="150"
+                            <input type="text" id="titre" name="titre" class="form-control" required data-rule="label" minlength="3" maxlength="150"
                                    placeholder="<?= e($t['rap_titre_ph']) ?>" value="<?= e($old['titre']) ?>">
                         </div>
                         <div class="form-row">
                             <div class="form-group col-md-6">
                                 <label for="date"><?= $t['rap_date'] ?></label>
-                                <input type="date" id="date" name="date" class="form-control" required data-rule="date" value="<?= e($old['date']) ?>">
+                                <input type="date" id="date" name="date" <?= $editing ? '' : 'min="' . date('Y-m-d') . '"' ?> class="form-control" required data-rule="<?= $editing ? 'date' : 'future-date' ?>" value="<?= e($old['date']) ?>">
                             </div>
                             <div class="form-group col-md-6">
                                 <label for="heure"><?= $t['rap_heure'] ?></label>
@@ -68,12 +77,12 @@ $editing = $rdv !== null;
                         </div>
                         <div class="form-row">
                             <div class="form-group col-md-6">
-                                <label for="medecin"><?= $t['rap_medecin'] ?> <small class="text-muted">(<?= $t['rap_optional'] ?>)</small></label>
-                                <input type="text" id="medecin" name="medecin" class="form-control" data-rule="label" maxlength="100" placeholder="<?= e($t['rap_medecin_ph']) ?>" value="<?= e($old['medecin']) ?>">
+                                <label for="medecin"><?= $t['rap_medecin'] ?></label>
+                                <input type="text" id="medecin" name="medecin" class="form-control" required data-rule="label" minlength="2" maxlength="100" placeholder="<?= e($t['rap_medecin_ph']) ?>" value="<?= e($old['medecin']) ?>">
                             </div>
                             <div class="form-group col-md-6">
-                                <label for="lieu"><?= $t['rap_lieu'] ?> <small class="text-muted">(<?= $t['rap_optional'] ?>)</small></label>
-                                <input type="text" id="lieu" name="lieu" class="form-control" data-rule="label" maxlength="150" placeholder="<?= e($t['rap_lieu_ph']) ?>" value="<?= e($old['lieu']) ?>">
+                                <label for="lieu"><?= $t['rap_lieu'] ?></label>
+                                <input type="text" id="lieu" name="lieu" class="form-control" required data-rule="label" minlength="2" maxlength="150" placeholder="<?= e($t['rap_lieu_ph']) ?>" value="<?= e($old['lieu']) ?>">
                             </div>
                         </div>
                         <div class="form-group">

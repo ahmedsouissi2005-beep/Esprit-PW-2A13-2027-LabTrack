@@ -294,3 +294,18 @@ Vue d'ensemble, Mes médicaments, Mes rappels, Rendez-vous, Carnet médical et H
 Le carnet médical utilise la table `carnet_medical`, créée automatiquement par le module
 au premier accès (liée au compte connecté). Les autres données restent gérées par les tables
 du module Rappels & visites de ce projet.
+
+## Back Office — gestion des rappels et visites
+
+Dans **Back Office → Rappels et visites**, un administrateur peut sélectionner un compte patient puis gérer ses données :
+- médicaments : ajout, consultation, modification et suppression ;
+- prises : ajout, consultation, modification du statut/date/heure et suppression ;
+- rendez-vous : ajout, consultation, modification et suppression.
+
+Les actions POST vérifient le rôle administrateur et le jeton CSRF. Les requêtes SQL sont préparées et chaque opération est limitée au propriétaire sélectionné. Comme dans le Front Office, ce propriétaire peut être le compte personnel (`user_id`) ou un profil familial à charge (`membre_id`). Les prises sont toujours lues et modifiées via leur médicament parent (`prise_medicament.rappel_id`), ce qui évite de mélanger les prises de plusieurs comptes. Une prise doit correspondre à une heure prévue et à la période du médicament.
+
+La suppression d'un médicament supprime explicitement ses prises dans une transaction, puis le médicament : cela évite les prises orphelines même si une ancienne base n'a pas la contrainte `ON DELETE CASCADE`. La suppression d'un rendez-vous détache d'abord les notes du carnet médical.
+
+**Installation :** aucune nouvelle table n'est nécessaire. Front Office et Back Office utilisent la même connexion PDO définie dans `config/database.php` (base `labtrack` par défaut). Le Back Office affiche le nom de la base active pour faciliter le diagnostic. Après remplacement du dossier du projet, utilise le même dossier `vocal` pour les deux interfaces, connecte-toi avec un compte ayant le rôle `admin`, puis ouvre le menu « Rappels et visites ».
+
+**Périmètre :** l'administrateur choisit d'abord un compte, puis le propriétaire exact (compte personnel ou profil familial autorisé de ce compte). Les listes de médicaments, prises et rendez-vous sont ainsi filtrées sur le même propriétaire que dans le Front Office.
