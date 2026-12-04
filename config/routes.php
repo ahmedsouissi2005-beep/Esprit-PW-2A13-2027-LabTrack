@@ -67,6 +67,7 @@ return [
     'family_message_delete' => ['FamilyController', 'deleteMessage'],
     'family_card'        => ['FamilyController', 'emergencyCard'],    // carte d'urgence + QR code
     'urgence'            => ['FamilyController', 'publicCard'],       // page ouverte par le QR code (?t=jeton)
+    'family_ai_summary'  => ['FamilyController', 'aiSummary'],        // POST : résumé de la semaine par l'IA (gestionnaire, aidants)
 
     // ---------------- BACKOFFICE (template Registrar, rôle admin) ----------------
     'admin'        => ['AdminController', 'dashboard'],

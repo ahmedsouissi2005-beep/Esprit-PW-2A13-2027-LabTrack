@@ -471,3 +471,7 @@ button.lt-day:hover { outline: 2px solid var(--lt-navy); }
 .lt-refill { display: flex; gap: 6px; margin: 0 0 10px; }
 .lt-refill input { max-width: 150px; height: 32px !important; }
 .lt-refill .invalid-feedback { flex-basis: 100%; }
+
+/* Carte d'urgence : traductions (assistant IA) */
+.lt-urgence-tr { border-top: 1px dashed #d9d9d9; margin: 0 22px; padding: 10px 0; font-size: .85em; }
+.lt-urgence-tr span { display: inline-block; margin-inline-end: 10px; }
