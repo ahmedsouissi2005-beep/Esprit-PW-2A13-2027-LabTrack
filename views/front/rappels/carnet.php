@@ -44,7 +44,7 @@
           <div class="lt-carnet-linked"><span aria-hidden="true">⌁</span><div><strong><?= e($t['rap_carnet_linked']) ?></strong><small><?= e($note['rdv_titre']) ?> · <?= e(date('d/m/Y H:i', strtotime($note['rdv_date']))) ?><?= !empty($note['rdv_medecin']) ? ' · ' . e($note['rdv_medecin']) : '' ?></small></div></div>
         <?php endif; ?>
         <p><?= nl2br(e($note['contenu'])) ?></p>
-        <!-- data-confirm : confirmation par labtrack.js (la CSP bloque les onsubmit="..." inline) -->
+        <?php /* data-confirm : confirmation par labtrack.js (la CSP bloque les gestionnaires JavaScript inline) */ ?>
         <form method="post" action="index.php?page=rappels&amp;tab=carnet" data-confirm="<?= e($t['rap_carnet_confirm_delete']) ?>">
           <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
           <input type="hidden" name="carnet_action" value="delete">

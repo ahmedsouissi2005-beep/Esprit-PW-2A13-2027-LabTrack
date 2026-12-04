@@ -292,5 +292,8 @@ return [
     'rap_admin_err_rdv_missing' => 'الموعد غير موجود لهذا المالك.',
     'rap_admin_msg_rdv_saved' => 'تم حفظ الموعد.',
     'rap_admin_msg_rdv_deleted' => 'تم حذف الموعد.',
+    'rap_admin_confirm_reminder' => 'حذف هذا الدواء وكل جرعاته؟',
+    'rap_admin_confirm_intake' => 'حذف هذه الجرعة؟',
+    'rap_admin_confirm_rdv' => 'حذف هذا الموعد؟',
     'rap_admin_err_db' => 'العملية غير ممكنة: تحقّق من المعطيات ومن التكرار.',
 ];
