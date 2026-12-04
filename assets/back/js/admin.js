@@ -73,10 +73,44 @@
     });
   }
 
+
+  /* Fréquence des médicaments : afficher exactement le nombre de champs horaires.
+     Placé dans le fichier JS externe pour fonctionner même si les scripts inline sont bloqués. */
+  function initAdminMedicationHours() {
+    var frequency = document.getElementById('admin_frequence');
+    var container = document.getElementById('admin_hours');
+    if (!frequency || !container) return;
+
+    var fields = $$('.admin-hour-field', container);
+    function syncAdminHours() {
+      var count = parseInt(frequency.value, 10);
+      if (!Number.isFinite(count)) count = 1;
+      count = Math.max(1, Math.min(6, count));
+      frequency.value = String(count);
+
+      fields.forEach(function (field, index) {
+        var input = $('input[type="time"]', field);
+        var visible = index < count;
+        field.hidden = !visible;
+        field.style.display = visible ? 'block' : 'none';
+        if (input) {
+          input.required = visible;
+          input.disabled = !visible;
+          if (!visible) input.value = '';
+        }
+      });
+    }
+
+    frequency.addEventListener('input', syncAdminHours);
+    frequency.addEventListener('change', syncAdminHours);
+    syncAdminHours();
+  }
+
   var init = function () {
     initTheme();
     initSidebar();
     initGlobalSearch();
+    initAdminMedicationHours();
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

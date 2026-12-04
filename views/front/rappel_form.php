@@ -37,8 +37,17 @@ $editing = $reminder !== null;
                     <?php if (!empty($errors)): ?>
                         <div class="alert alert-danger"><?php foreach ($errors as $error): ?><div><?= e($error) ?></div><?php endforeach; ?></div>
                     <?php endif; ?>
+                    <?php if (!empty($aiStep)): ?>
+                        <div class="lt-ai-banner" role="status">
+                            <strong><span class="lt-ai-badge">IA</span> <?= e($aiStep['total'] > 1 ? sprintf($t['rap_ai_banner_n'], $aiStep['index'], $aiStep['total']) : $t['rap_ai_banner']) ?></strong>
+                            <div class="small mt-1"><?= e($t['rap_ai_banner_help']) ?>
+                                <a class="lt-link ml-1" href="index.php?page=rappel_form&amp;ai=skip"><?= e($t['rap_ai_skip']) ?></a></div>
+                        </div>
+                        <link rel="stylesheet" href="<?= e(asset('assets/css/ai.css')) ?>">
+                    <?php endif; ?>
                     <form class="appoinment-form" method="POST" action="index.php?page=rappel_form<?= $editing ? '&amp;id=' . $reminder->getId() : '' ?>" <?= validationAttrs($t) ?>>
                         <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                        <?php if (!empty($aiStep)): ?><input type="hidden" name="ai_draft" value="1"><?php endif; ?>
                         <?php if (count($owners) > 1): ?>
                             <div class="form-group">
                                 <label for="owner"><?= $t['rap_for'] ?></label>
@@ -59,13 +68,13 @@ $editing = $reminder !== null;
                             </div>
                             <div class="form-group col-md-5">
                                 <label for="dose"><?= $t['rap_dose'] ?></label>
-                                <input type="text" id="dose" name="dose" class="form-control" maxlength="50" placeholder="<?= e($t['rap_dose_ph']) ?>" value="<?= e($old['dose']) ?>">
+                                <input type="text" id="dose" name="dose" required data-rule="dose" class="form-control" maxlength="50" placeholder="<?= e($t['rap_dose_ph']) ?>" value="<?= e($old['dose']) ?>">
                             </div>
                         </div>
                         <div class="form-row">
                             <div class="form-group col-md-4">
                                 <label for="frequence"><?= $t['rap_frequence'] ?></label>
-                                <select id="frequence" name="frequence" class="form-control" required data-editing="<?= $editing ? '1' : '0' ?>">
+                                <select id="frequence" name="frequence" class="form-control" required data-editing="<?= ($editing || !empty($aiStep)) ? '1' : '0' ?>">
                                     <?php for ($n = 1; $n <= RappelModel::MAX_FREQUENCE; $n++): ?>
                                         <option value="<?= $n ?>" <?= (int) $old['frequence'] === $n ? 'selected' : '' ?>><?= sprintf($t['rap_frequence_opt'], $n) ?></option>
                                     <?php endfor; ?>
@@ -73,11 +82,11 @@ $editing = $reminder !== null;
                             </div>
                             <div class="form-group col-md-4">
                                 <label for="date_debut"><?= $t['rap_date_debut'] ?></label>
-                                <input type="date" id="date_debut" name="date_debut" class="form-control" required data-rule="date" value="<?= e($old['date_debut']) ?>">
+                                <input type="date" id="date_debut" name="date_debut" <?= $editing ? '' : 'min="' . date('Y-m-d') . '"' ?> class="form-control" required data-rule="<?= $editing ? 'date' : 'future-date' ?>" value="<?= e($old['date_debut']) ?>">
                             </div>
                             <div class="form-group col-md-4">
                                 <label for="date_fin"><?= $t['rap_date_fin'] ?> <small class="text-muted">(<?= $t['rap_optional'] ?>)</small></label>
-                                <input type="date" id="date_fin" name="date_fin" class="form-control" data-rule="date" data-after="date_debut" value="<?= e($old['date_fin']) ?>">
+                                <input type="date" id="date_fin" name="date_fin" <?= $editing ? '' : 'min="' . date('Y-m-d') . '"' ?> class="form-control" data-rule="<?= $editing ? 'date' : 'future-date' ?>" data-after="date_debut" value="<?= e($old['date_fin']) ?>">
                             </div>
                         </div>
                         <!-- Une heure par prise : la fréquence choisie affiche autant de champs (6 au maximum) -->
@@ -106,8 +115,8 @@ $editing = $reminder !== null;
                                        placeholder="<?= e($t['rap_stock_ph']) ?>" value="<?= e($old['stock']) ?>">
                             </div>
                             <div class="form-group col-md-5">
-                                <label for="unites"><?= $t['rap_units'] ?></label>
-                                <input type="number" id="unites" name="unites" class="form-control" min="1" max="<?= RappelController::UNITS_MAX ?>" required data-rule="count"
+                                <label for="unites"><?= $t['rap_units'] ?> <small class="text-muted">(<?= $t['rap_optional'] ?>)</small></label>
+                                <input type="number" id="unites" name="unites" class="form-control" min="1" max="<?= RappelController::UNITS_MAX ?>" data-rule="count"
                                        value="<?= e($old['unites']) ?>">
                             </div>
                         </div>
