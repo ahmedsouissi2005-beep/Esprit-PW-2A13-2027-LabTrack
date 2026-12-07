@@ -226,8 +226,20 @@
     clearInterval(s.timer);
     clearInterval(s.meter);
     if (s.stream) { s.stream.getTracks().forEach(function (tr) { tr.stop(); }); s.stream = null; }
-    if (s.ctx) { try { s.ctx.close(); } catch (e) { /* déjà fermé */ } s.ctx = null; }
+    if (s.ctx) { closeContext(s.ctx); s.ctx = null; }
     s.analyser = null;
+  }
+
+  /**
+   * Ferme un contexte audio sans laisser d'erreur dans la console. Selon le navigateur, close() renvoie une promesse
+   * (rejetée si le contexte est déjà fermé), lève une exception, ou n'existe pas (très anciens Safari).
+   */
+  function closeContext(ctx) {
+    if (!ctx || typeof ctx.close !== 'function' || ctx.state === 'closed') { return; }
+    try {
+      var closing = ctx.close();
+      if (closing && typeof closing.catch === 'function') { closing.catch(function () { /* déjà fermé */ }); }
+    } catch (e) { /* déjà fermé */ }
   }
 
   /** Fin de l'enregistrement : vérifications locales, conversion en WAV, transcription */
@@ -283,11 +295,22 @@
     });
   }
 
+  /**
+   * Décode l'enregistrement. Les navigateurs récents signalent la fin deux fois (rappel et promesse), les anciens Safari
+   * seulement par le rappel : seule la première compte, et le contexte audio n'est fermé qu'une fois.
+   */
   function decode(buffer) {
     var ctx = new AudioCtx();
     return new Promise(function (resolve, reject) {
-      var done = function (audio) { try { ctx.close(); } catch (e) { /* rien */ } resolve(audio); };
-      var fail = function (err) { try { ctx.close(); } catch (e) { /* rien */ } reject(err); };
+      var settled = false;
+      var end = function (callback, value) {
+        if (settled) { return; }
+        settled = true;
+        closeContext(ctx);
+        callback(value);
+      };
+      var done = function (audio) { end(resolve, audio); };
+      var fail = function (err) { end(reject, err); };
       var promise = ctx.decodeAudioData(buffer, done, fail);   // forme à rappels : anciens Safari
       if (promise && promise.then) { promise.then(done, fail); }
     });

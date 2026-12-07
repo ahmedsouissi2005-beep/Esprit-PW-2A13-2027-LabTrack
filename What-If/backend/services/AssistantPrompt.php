@@ -191,6 +191,9 @@ PROMPT;
 
     /**
      * Consignes de la dictée : transcription mot pour mot, dans la langue réellement parlée, jamais traduite.
+     * L'arabe et le dialecte tunisien sont toujours écrits en lettres arabes, et dans une phrase mélangée chaque partie
+     * reste dans sa langue. Sans ces deux règles, Gemini écrivait parfois le tunisien en lettres latines (« arabizi »)
+     * quand la voix était faible, et traduisait en français la fin tunisienne d'une phrase commencée en français.
      * La langue choisie dans l'interface n'est pas donnée au modèle : elle ne doit pas influencer la transcription.
      */
     public static function transcriptionSystem(): string
@@ -203,8 +206,15 @@ language to another within the same message.
 RULES
 - Write exactly what is said, word for word, in the language or languages actually spoken. Never translate, never
   summarize, never answer or comment on the message, never add words that were not said.
-- Arabic, including Tunisian dialect, is written in Arabic script. French and English are written in Latin letters.
-  A French or English word spoken inside an Arabic sentence (for example a medicine name) keeps its usual spelling.
+- Arabic, including Tunisian dialect, is always written in Arabic script, even when the speech is quiet, unclear or
+  very informal. Never write Arabic or Tunisian words in Latin letters and never use digits as letters (no "Arabizi"
+  such as "nheb", "9albi", "chnowa": write نحب, قلبي, شنوة). Never mix Arabic and Latin letters inside one word.
+- French and English are written in Latin letters. A French or English word spoken inside an Arabic sentence (for
+  example a medicine name) keeps its usual spelling.
+- When the speaker switches language within a message, each part stays in the language in which it was spoken: an
+  Arabic or Tunisian part that comes after a French or English part is still written in Arabic script, word for
+  word. Never replace a part by its translation, and never add a question or a tag (such as "n'est-ce pas") that
+  was not said. Example: « نحب نعرف est-ce que je peux prendre du Doliprane, ولا لا؟ » is written exactly like that.
 - Add normal punctuation and capital letters. Write measurements with digits, as usually written (12/8, 500 mg, 38,5).
 - Leave out only hesitations (euh, umm, eh) and repeated false starts.
 - If there is no intelligible speech (silence, noise, music), return an empty transcription and the language "none".

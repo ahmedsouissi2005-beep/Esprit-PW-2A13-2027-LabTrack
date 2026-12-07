@@ -7,7 +7,8 @@
 | Modifications testées | [`RAPPORT_MODIFICATIONS.md`](RAPPORT_MODIFICATIONS.md) |
 
 Ce rapport ne contient que des vérifications réellement exécutées, avec leurs résultats. Ce qui n'a pas pu être
-testé est indiqué aux [§ 8](#8-ce-qui-na-pas-été-testé) et [§ 11.4](#114-ce-qui-na-pas-été-testé).
+testé est indiqué aux [§ 8](#8-ce-qui-na-pas-été-testé), [§ 11.4](#114-ce-qui-na-pas-été-testé) et
+[§ 12.7](#127-ce-qui-na-pas-été-testé).
 
 ## Sommaire
 
@@ -22,6 +23,7 @@ testé est indiqué aux [§ 8](#8-ce-qui-na-pas-été-testé) et [§ 11.4](#114-
 9. [Corrections faites pendant les tests](#9-corrections-faites-pendant-les-tests)
 10. [État après les tests](#10-état-après-les-tests)
 11. [Choix de la langue et dictée vocale](#11-choix-de-la-langue-et-dictée-vocale)
+12. [Retest de la dictée vocale (français, anglais, arabe)](#12-retest-de-la-dictée-vocale-français-anglais-arabe)
 
 ---
 
@@ -56,6 +58,9 @@ testé est indiqué aux [§ 8](#8-ce-qui-na-pas-été-testé) et [§ 11.4](#114-
 | Choix de la langue et dictée vocale (§ 11) : 6 suites, vraie clé en place | **278 vérifications réussies, 0 échec** (51 s) ; syntaxe : 64 fichiers PHP et 7 fichiers JavaScript, 0 erreur |
 | Vraie transcription par Gemini (voix de synthèse) | 6 enregistrements (français, anglais, mélange français-anglais, arabe standard, dialecte tunisien, arabe et français) : langue reconnue, texte fidèle, rien de traduit |
 | Dictée de bout en bout dans le navigateur (micro simulé, vraie clé) | Texte placé dans la zone de saisie sans être envoyé ; réponse dans la langue choisie ; changement de langue sans perdre la conversation ; téléphone en arabe : conformes. 1 défaut trouvé et corrigé |
+| Retest de la dictée (§ 12) : vraie transcription de 18 enregistrements, avant puis après correction | Français, anglais et arabe standard fidèles. Dialecte tunisien : fin d'une phrase commencée en français traduite 3 fois sur 4, lettres latines à voix faible 5 fois sur 5 ; avec les consignes plus strictes, 1 fois sur 6 et 0 sur 3 |
+| Retest dans un vrai Chrome, micro simulé par Chrome lui-même | 8 dictées en français, anglais et arabe : texte placé dans la zone de saisie, jamais envoyé seul. Erreur `AudioContext` dans la console à chaque dictée : corrigée, plus aucune erreur ensuite |
+| 6 suites après ces corrections | **279 vérifications réussies, 0 échec** (1 de plus : consignes de transcription) |
 
 ---
 
@@ -485,3 +490,133 @@ minuterie (`setInterval`) et niveau maximal calculé sur l'audio décodé. Le no
   prochain passage sur l'assistant.
 - `What-If/.env` inchangé (vraie clé, jamais affichée) ; `What-If/.env.example` sans clé.
 - Aucun commit ni envoi vers GitHub.
+
+---
+
+## 12. Retest de la dictée vocale (français, anglais, arabe)
+
+Retest demandé après le § 11, avec plus d'enregistrements et un vrai Chrome. Il a trouvé deux défauts de
+transcription du dialecte tunisien et une erreur JavaScript, corrigés ensuite avec l'accord de l'utilisateur
+([rapport des modifications, § 14](RAPPORT_MODIFICATIONS.md#corrections-après-le-retest)).
+
+### 12.1 Enregistrements
+
+18 enregistrements de voix de synthèse, faits comme au § 11.2 :
+
+| Groupe | Enregistrements |
+|---|---|
+| Ceux du § 11.2 | `fr`, `en`, `mixed`, `ar_msa`, `ar_tn`, `ar_fr` |
+| Nouvelles phrases | `fr2` (tension à 15/9, deux comprimés de paracétamol de 500 mg), `en2` (glycémie à 180, metformine), `fr_short` et `en_short` (phrases courtes) |
+| Voix faible | `fr` et `ar_tn` ramenés à une crête de 0,10, 0,03 et 0,015 (pleine échelle : 1) |
+| Bruit | `fr` et `ar_tn` avec du bruit, rapport signal sur bruit de 5 dB |
+
+### 12.2 Tests automatiques
+
+| Suite | Avant les corrections | Après les corrections |
+|---|---|---|
+| `texts_test.php` | 14 OK | 14 OK |
+| `gemini_client_test.php` | non relancée | 46 OK |
+| `assistant_service_test.php` | 101 OK | 102 OK |
+| `programme_generator_test.php` | non relancée | 37 OK |
+| `assistant_http_test.php` | 41 OK | 41 OK |
+| `programme_http_test.php` | non relancée | 39 OK |
+| **Total** | | **279 OK, 0 échec** |
+
+Vérification ajoutée dans `assistant_service_test.php` : la demande de transcription contient les deux nouvelles
+règles (lettres arabes, chaque partie dans sa langue). L'exemple simulé de phrase mélangée écrit désormais le
+tunisien en lettres arabes. Syntaxe des fichiers modifiés (`php -l`, `node --check`) : 0 erreur.
+
+### 12.3 Vraie transcription avec les consignes d'origine
+
+Enregistrements envoyés à `ConversationService::transcribe()` avec la vraie clé, par lots de 7 (limite de 8 dictées
+par minute) ; un compte de test par lot, supprimé ensuite.
+
+| Enregistrements | Résultat |
+|---|---|
+| Français et anglais : `fr`, `fr2`, `fr_short`, `en`, `en2`, `en_short`, `mixed` | Exacts, chiffres et médicaments compris (« 15/9 », « 500 mg », « 180 », « Metformin ») ; dans `mixed`, chaque phrase dans sa langue |
+| `fr` à voix faible (0,10, 0,03, 0,015) et avec du bruit | Exacts |
+| `ar_msa` | Fidèle, à une petite faute près sur « أشعر » |
+| `ar_tn` | Correct 4 fois sur 4 |
+| `ar_fr` : « عندي ضغط الدم et je prends de l'amlodipine 5 mg, نجم نوقفها؟ » | **Fin tunisienne traduite 3 fois sur 4** : « est-ce que je le stoppe ? », « N'est-ce pas ? » (la question disparaît) et « N'est-ce pas que je dois l'arrêter ? » (le sens change) |
+| `ar_tn` à voix faible (0,10 et 0,03) | **Lettres latines 5 fois sur 5** (« Aslema, 3andi ouji3a fi rasi min 3 jours… »), ou un mot mi-arabe mi-latin |
+| `ar_tn` avec du bruit | Approximatif (« منذ فيّام ») |
+
+### 12.4 Dictée de bout en bout dans un vrai Chrome
+
+Contrairement au § 11.3, où le micro était simulé dans la page, c'est ici Chrome lui-même qui joue l'enregistrement
+comme s'il venait d'un micro (`--use-fake-device-for-media-stream`, `--use-file-for-fake-audio-capture`). La page
+passe donc par le vrai `getUserMedia`, avec l'annulation d'écho, la réduction de bruit et le gain automatique de
+Chrome. Chrome sans fenêtre, piloté par le protocole DevTools, avec un profil temporaire supprimé après chaque essai,
+un compte de test et la vraie clé.
+
+| Page | Enregistrement | Texte placé dans la zone de saisie | Attente | Console |
+|---|---|---|---|---|
+| Français | `fr2` | Exact | 7,7 s | Erreur `AudioContext` |
+| Anglais | `en2` | Exact | 3,2 s | Erreur `AudioContext` |
+| Arabe | `ar_tn` | Exact, de droite à gauche | 3,8 s | Erreur `AudioContext` |
+| Français | `ar_msa` | En arabe, non traduit ; la zone de saisie passe de droite à gauche ; langue `ar` | 8,9 s | Erreur `AudioContext` |
+| Arabe | `ar_tn` à voix faible (0,03) | Exact, en lettres arabes : le gain automatique de Chrome a remonté le niveau (barres au maximum) | 14,3 s | Erreur `AudioContext` |
+| Français | `fr2`, après les corrections | Exact | 7,8 s | Aucune erreur |
+| Anglais | `en2`, après les corrections | Exact | 4,4 s | Aucune erreur |
+| Arabe | `ar_fr`, après les corrections | « عندي ضغط الدم et je prends de l'amlodipine 5 mg, نجم نوقفه؟ » : fin tunisienne gardée | 4,0 s | Aucune erreur |
+
+Dans les 8 essais : écran de bienvenue seul, conversation masquée ; après le choix, page dans la langue choisie
+(rechargée si la langue change) et message de bienvenue exact ; barres de niveau en mouvement ; « Vous avez fini ? »
+après la fin de la parole ; rappel de l'envoi à Google Gemini sous le micro ; « Conversion de la voix en texte… »
+dans la langue de la page ; texte placé dans la zone de saisie, curseur dedans, message de réussite ; **rien n'est
+envoyé** (vérifié 2 s après) ; action `transcribe` en HTTP 200 avec la bonne langue.
+
+**Erreur trouvée et corrigée** : à chaque dictée, la console affichait `InvalidStateError: Cannot close a closed
+AudioContext`, sans effet visible (le texte arrivait quand même). `decode()` recevait la fin du décodage deux fois,
+par le rappel et par la promesse, et fermait deux fois le contexte audio ; la seconde fermeture renvoyait une
+promesse rejetée que rien n'attrapait. Après la correction, les 3 derniers essais n'affichent plus aucune erreur.
+
+### 12.5 Vraie transcription avec les nouvelles consignes
+
+Même méthode qu'au § 12.3, avec le code modifié. Avant de modifier le code, les nouvelles consignes avaient été
+essayées à part sur les mêmes enregistrements (même appel, consignes remplacées) : lettres arabes 3 fois sur 3 ; fin
+tunisienne gardée 2 fois sur 3 avec le réglage habituel, 3 fois sur 4 avec plus de réflexion.
+
+| Enregistrements | Essais | Résultat |
+|---|---|---|
+| `ar_fr` | 5, plus 1 dans Chrome (§ 12.4) | Fin tunisienne gardée 5 fois sur 6 (« نجم نوقفها؟ » ou « نجم نوقفه؟ », une fois « النجم نوقفها؟ ») ; traduite une fois : « Est-ce que je peux l'arrêter ? », qui garde le sens |
+| `ar_tn` à voix faible (0,10, 0,03, 0,015) | 3 | Lettres arabes 3 fois sur 3 ; la salutation manque une fois |
+| `ar_tn` | 1 | Correct (« بتاعي » au lieu de « متاعي ») |
+| `ar_tn` avec du bruit | 1 | En lettres arabes, toujours approximatif (« من تقريب » au lieu de « من 3 أيام », « الفانادول » au lieu de « البانادول ») |
+| `ar_msa` | 1 | Exact |
+| `fr`, `fr2`, `en`, `en2`, `mixed` | 1 chacun | Exacts ; dans `mixed`, chaque phrase dans sa langue |
+
+| Défaut | Consignes d'origine | Nouvelles consignes |
+|---|---|---|
+| Fin tunisienne d'une phrase commencée en français traduite | 3 sur 4, dont 2 qui changent le sens | 1 sur 6, sens gardé |
+| Tunisien à voix faible écrit en lettres latines | 5 sur 5 | 0 sur 3 |
+| Français, anglais, arabe standard | Fidèles | Fidèles |
+
+Délais : 3 des 19 appels ont dépassé 30 s sans réponse (`timeout`), pendant un moment où Gemini répondait lentement
+(13 à 28 s pour les autres appels du même lot). Relancés quelques minutes plus tard, avec les mêmes consignes, les
+mêmes enregistrements ont reçu leur réponse en 4 à 7 s.
+
+### 12.6 Incident pendant le retest
+
+Un essai dans Chrome (page en français, `ar_msa`) est resté bloqué : le PC est passé en veille moderne de 20:24 à
+20:50 (journal système de Windows, événements 506 et 507). Au réveil, l'enregistrement s'est arrêté seul (limite de
+60 s dépassée pendant la veille) et la transcription a échoué faute de réseau (`network`). La page a affiché « Le
+serveur n'arrive pas à joindre Gemini. Réessayez dans un instant. » et réactivé le micro, comme prévu. L'essai,
+relancé ensuite, a réussi (§ 12.4).
+
+### 12.7 Ce qui n'a pas été testé
+
+| Point | Raison | À faire |
+|---|---|---|
+| Vraies voix, vrai micro, dialecte tunisien parlé par de vraies personnes | Voix de synthèse seulement | Faire dicter des phrases mélangées (tunisien et français) par plusieurs personnes et relire les textes |
+| Nombre d'essais | Quelques essais par cas, pour ménager le quota gratuit : les proportions donnent une tendance, pas une mesure | Refaire une vingtaine d'essais par cas si le quota le permet |
+| Firefox, Safari, vrais téléphones | Seul Chrome a été utilisé | Voir le § 11.4 |
+
+### 12.8 État après le retest
+
+- Comptes de test (navigateur et lots de transcription) supprimés avec leurs conversations, appels et accords ;
+  aucun compte `…@example.test` restant, aucun message orphelin.
+- Profils temporaires de Chrome supprimés ; aucun processus d'essai restant.
+- Environ 70 appels à Gemini pour tout le retest, dans le quota gratuit.
+- `What-If/.env` inchangé (vraie clé, jamais affichée). Le compte et la session de l'utilisateur n'ont pas servi aux
+  essais.

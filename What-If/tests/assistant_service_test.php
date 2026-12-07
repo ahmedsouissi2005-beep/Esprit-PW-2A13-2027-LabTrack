@@ -399,9 +399,12 @@ try {
     check('demande : transcription mot pour mot sans traduction, sans la langue de l\'interface, réponse JSON imposée',
         str_contains($system($request), 'Never translate') && !str_contains($system($request), 'The user chose')
         && array_keys($request['body']['generationConfig']['responseSchema']['properties'] ?? []) === ['transcription', 'langue']);
+    check('demande : arabe et dialecte toujours en lettres arabes (jamais d\'arabizi), chaque partie d\'une phrase mélangée dans sa langue',
+        str_contains($system($request), 'always written in Arabic script') && str_contains($system($request), 'never use digits as letters')
+        && str_contains($system($request), 'each part stays in the language in which it was spoken'));
     check('journal : dictée notée (type « voix », « ok ») ; rien n\'est ajouté aux conversations',
         $voiceCalls($B, 'ok') === 1 && $messagesOf($B) === $before);
-    $mixed = "J'ai mal à la tête w 3andi skhana, et si je prends du paracétamol ?";
+    $mixed = "J'ai mal à la tête و عندي سخانة، et si je prends du paracétamol ?";
     mockQueue($mock, [['answer' => ['transcription' => $mixed, 'langue' => 'fr']]]);
     [$r, $e] = $transcribe($chat, $B, $clip);
     check('mélange de langues (français et dialecte tunisien) : texte gardé tel quel', ($r['text'] ?? null) === $mixed && ($r['langue'] ?? null) === 'fr', $code($e));

@@ -296,7 +296,7 @@ reste côté serveur. Après l'audit, l'utilisateur a validé trois choix :
 | Menu de langue | Dans l'en-tête de la conversation (globe et code de la langue), utilisable au clavier (flèches, Échap). La conversation et son historique sont gardés ; la page passe de gauche à droite ou de droite à gauche. |
 | Langue des réponses | `AssistantPrompt::system()` reçoit la langue des réponses à part de celle de l'interface. Les consignes demandent de comprendre chaque message (français, anglais, arabe, dialecte tunisien en lettres arabes ou latines) et de répondre dans la langue choisie. |
 | Dictée | Bouton micro : un clic pour commencer, un autre pour arrêter. États : écoute (durée, niveau, avertissement après un silence, Annuler ou Échap), conversion, puis texte placé à l'endroit du curseur. Il n'est jamais envoyé automatiquement. 60 s au plus, avec un arrêt automatique. |
-| Transcription | Gemini reçoit le WAV en pièce jointe, avec des consignes : transcrire mot à mot dans la ou les langues parlées, ne jamais traduire, résumer ni répondre ; arabe et dialecte en lettres arabes, français et anglais en lettres latines ; chiffres pour les mesures ; hésitations retirées. Il renvoie un JSON imposé : `transcription` et `langue` (`fr`, `en`, `ar`, `other`, `none`). |
+| Transcription | Gemini reçoit le WAV en pièce jointe, avec des consignes : transcrire mot à mot dans la ou les langues parlées, ne jamais traduire, résumer ni répondre ; arabe et dialecte toujours en lettres arabes, même à voix basse (jamais d'« arabizi »), français et anglais en lettres latines ; dans une phrase mélangée, chaque partie reste dans sa langue ; chiffres pour les mesures ; hésitations retirées. Il renvoie un JSON imposé : `transcription` et `langue` (`fr`, `en`, `ar`, `other`, `none`). |
 | Erreurs | Micro refusé, absent ou déjà utilisé, navigateur non compatible, enregistrement vide, hors connexion, format non pris en charge, trop long, limite de dictée atteinte, échec de la transcription, langue autre que les trois proposées : un message dans la langue choisie, et la saisie au clavier reste possible. |
 
 ### Choix techniques
@@ -329,13 +329,28 @@ reste côté serveur. Après l'audit, l'utilisateur a validé trois choix :
 Aucun fichier commun hors de `What-If/` n'a été modifié pour cet ajout : l'en-tête
 `Permissions-Policy: microphone=(self)` existait déjà dans `index.php`.
 
+### Corrections après le retest
+
+Un retest de la dictée en français, en anglais et en arabe
+([rapport des tests, § 12](RAPPORT_TESTS.md#12-retest-de-la-dictée-vocale-français-anglais-arabe)) a trouvé deux
+défauts de transcription du dialecte tunisien et une erreur JavaScript. L'utilisateur a validé deux corrections :
+
+| Fichier | Correction |
+|---|---|
+| `backend/services/AssistantPrompt.php` | Consignes de transcription plus strictes. L'arabe et le dialecte tunisien sont toujours écrits en lettres arabes, même à voix basse : jamais en lettres latines, jamais de chiffres à la place des lettres (« arabizi »), jamais deux écritures dans un même mot. Dans une phrase qui change de langue, chaque partie reste dans la sienne : une fin en tunisien après du français reste en tunisien, sans traduction ni question ajoutée (avec un exemple). Avant : tunisien à voix faible en lettres latines 5 fois sur 5, fin tunisienne d'une phrase commencée en français traduite 3 fois sur 4. Après : lettres arabes 3 fois sur 3, fin gardée 5 fois sur 6. |
+| `assets/js/etsi-voice.js` | `decode()` ne tient compte que de la première fin du décodage (les navigateurs récents la signalent deux fois, par le rappel et par la promesse). Nouvelle fonction `closeContext()`, utilisée aussi par `cleanup()` : elle ferme le contexte audio une seule fois et attrape l'erreur de `close()`. Avant, la console affichait `InvalidStateError: Cannot close a closed AudioContext` à chaque dictée, sans effet visible. |
+| `tests/assistant_service_test.php` | 1 vérification ajoutée : les deux nouvelles règles sont dans la demande. L'exemple simulé de phrase mélangée écrit le tunisien en lettres arabes, comme les consignes le demandent désormais. |
+| `README.md`, `docs/` | Dictée vocale, note sur les langues de la dictée, consignes envoyées à Gemini, rapport des tests (§ 12). |
+
 ### Points d'attention
 
 1. **Accord en version 2** : un compte qui avait accepté la version 1 revoit l'accord, avec le nouveau point sur la
    voix, au prochain passage sur l'assistant.
 2. **Langues de la dictée** : Google ne publie pas la liste des langues que Gemini reconnaît à l'oral. Les essais
-   réels ont été faits avec des voix de synthèse ; la précision avec de vraies voix, et surtout en dialecte tunisien,
-   reste à vérifier (rapport des tests, § 11.4).
+   réels ont été faits avec des voix de synthèse. Malgré les consignes plus strictes, la fin tunisienne d'une phrase
+   commencée en français a encore été traduite une fois sur six ; le texte n'étant jamais envoyé seul, l'utilisateur
+   peut le corriger. La précision avec de vraies voix, et surtout en dialecte tunisien, reste à vérifier (rapport des
+   tests, § 11.4 et § 12.7).
 3. **Quota** : chaque dictée est une demande à Gemini, comptée dans le même quota gratuit que les réponses de
    l'assistant.
 4. **Micro** : les navigateurs ne l'ouvrent que sur une page sûre (HTTPS, ou `localhost` / `127.0.0.1`).
