@@ -64,7 +64,9 @@ $id = $c['id'] ?? 'ai';
             <button type="submit" class="btn btn-main btn-round-full btn-sm" data-ai-busy="<?= e($c['busy']) ?>">
                 <i class="icofont-magic mr-1" aria-hidden="true"></i><?= e($c['button']) ?>
             </button>
-            <small class="text-muted"><?= e(sprintf($t['an_ai_left'], (int) $c['left'])) ?></small>
+            <small class="text-muted">
+    <?= e(sprintf($t['an_ai_left'] ?? 'Demandes restantes : %d', (int) ($c['left'] ?? 0))) ?>
+</small>
         </div>
         <p class="lt-ai-disclaimer mb-0"><?= e($t['ai_disclaimer']) ?></p>
     </form>
