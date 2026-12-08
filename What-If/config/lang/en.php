@@ -15,6 +15,7 @@ return (require __DIR__ . '/assistant_en.php') + (require __DIR__ . '/coach_en.p
     'etsi_step_undo'    => 'Untick the step',
     'etsi_imc'          => 'BMI',
     'etsi_err_js_range' => 'Enter a number between %min and %max.',
+    'etsi_err_unavailable' => 'The “What if…” module is temporarily unavailable. Try again in a few moments.',
 
     // Back office
     'etsi_admin_title' => '"What if…" module: assistant and wellness programme',

@@ -9,9 +9,6 @@
  * chaque conversation relue avec « appartient au compte connecté » ; clé API jamais envoyée au navigateur ;
  * textes renvoyés bruts (la page les affiche comme du texte, jamais comme du HTML) ; dictée : WAV vérifié puis oublié.
  */
-require_once LABTRACK_PATH . '/config/database.php';
-require_once WHATIF_PATH . '/backend/services/ConversationService.php';
-
 class AssistantController extends WhatIfController
 {
     /** Textes utilisés par le JavaScript de la page (data-i18n) */
@@ -41,7 +38,7 @@ class AssistantController extends WhatIfController
     /** @param ConversationService|null $service service des conversations (remplaçable dans les tests) */
     public function __construct(?ConversationService $service = null)
     {
-        $this->db = Database::getConnexion();
+        $this->db = $this->database();
         $this->t = AuthController::loadTranslations();
         $this->lang = AuthController::getLang();
         $this->service = $service ?? new ConversationService($this->db, GeminiClient::forServer());

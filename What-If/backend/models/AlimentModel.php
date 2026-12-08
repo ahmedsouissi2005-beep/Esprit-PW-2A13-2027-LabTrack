@@ -1,7 +1,7 @@
 <?php
 /**
  * What-If/backend/models/AlimentModel.php
- * Entité "aliment" du catalogue du Coach IA (table etsi_coach_aliment), gérée par
+ * Entité "aliment" du catalogue du Coach IA (table etsi_aliment), gérée par
  * l'administrateur. Chaque aliment appartient à une catégorie (clé étrangère categorie_id,
  * nom de la catégorie lu par jointure). Les aliments actifs sont proposés à l'IA pour
  * composer les repas ; leurs allergènes complètent la vérification des programmes.

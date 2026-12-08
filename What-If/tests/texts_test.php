@@ -163,7 +163,6 @@ foreach ($questions as $k => $def) {
     }
 }
 // Programme des règles (CoachRuleGenerator) : jours, moments des repas, séances, objectifs, précautions
-require_once "$wi/backend/models/CoachRuleGenerator.php";
 $constant = fn(string $name) => (new ReflectionClassConstant(CoachRuleGenerator::class, $name))->getValue();
 foreach (range(0, 6) as $d) {
     $need[] = "etsi_r_day_$d";
@@ -197,7 +196,6 @@ foreach (range(1, 5) as $mood) {
     $need[] = "etsi_p_mood_$mood";
 }
 // Backoffice : rôles des catégories, tris et champs du catalogue
-require_once "$wi/backend/models/CategorieModel.php";
 foreach (CategorieModel::ROLES as $role) {
     $need[] = "etsi_a_role_$role";
 }

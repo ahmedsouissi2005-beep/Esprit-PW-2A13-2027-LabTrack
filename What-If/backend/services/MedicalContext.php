@@ -38,7 +38,7 @@ class MedicalContext
             return $ctx;
         }
         $id = $dossier->getId();
-        $since = date('Y-m-d', strtotime('-' . self::DAYS . ' days'));
+        $since = WhatIfClock::daysAgo(self::DAYS);
 
         $ctx['has_dossier'] = true;
         $ctx['age'] = DossierController::age($dossier->getDateNaissance());

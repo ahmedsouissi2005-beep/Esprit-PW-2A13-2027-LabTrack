@@ -15,6 +15,7 @@ return (require __DIR__ . '/assistant_fr.php') + (require __DIR__ . '/coach_fr.p
     'etsi_step_undo'    => 'Décocher l’étape',
     'etsi_imc'          => 'IMC',
     'etsi_err_js_range' => 'Entrez un nombre entre %min et %max.',
+    'etsi_err_unavailable' => 'Le module « Et si… » est momentanément indisponible. Réessayez dans quelques instants.',
 
     // Backoffice
     'etsi_admin_title' => 'Module « Et si… » : assistant et programme bien-être',

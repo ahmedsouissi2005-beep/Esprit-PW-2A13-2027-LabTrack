@@ -1,9 +1,10 @@
 <?php
 /**
- * What-If/config/coach_aliments.php
- * Catalogue d'aliments de départ du programme bien-être (tables etsi_coach_categorie et etsi_coach_aliment),
- * inséré par ProgrammeController::ensureTables() quand le catalogue est vide. Ensuite, l'administrateur
- * le gère dans le backoffice (ajout, modification, suppression, activation).
+ * What-If/database/seeds/catalogue_depart.php
+ * Catalogue d'aliments de départ du programme bien-être (tables etsi_categorie et etsi_aliment), inséré une
+ * seule fois par la migration What-If/database/migrations/004_catalogue_depart.php, si le catalogue est vide
+ * à ce moment-là. Ensuite, seul l'administrateur le gère dans le backoffice (ajout, modification,
+ * suppression, activation) : ses changements ne sont jamais annulés par une nouvelle insertion.
  *
  * Valeurs nutritionnelles APPROXIMATIVES pour 100 g (aliment prêt à manger), tables de
  * composition courantes. Allergènes : mots simples séparés par des virgules (gluten, lactose,

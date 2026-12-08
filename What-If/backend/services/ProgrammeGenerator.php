@@ -10,12 +10,6 @@
  *     par les règles de LabTrack (CoachRuleGenerator), avec la même structure.
  * Seules les réponses au formulaire partent vers Gemini : jamais le nom, l'e-mail ni l'identifiant du compte.
  */
-require_once __DIR__ . '/GeminiClient.php';
-require_once __DIR__ . '/ConversationService.php';
-require_once __DIR__ . '/../models/CoachCalculator.php';
-require_once __DIR__ . '/../models/AlimentModel.php';
-require_once __DIR__ . '/../models/CoachRuleGenerator.php';
-
 final class ProgrammeGenerator
 {
     public const AI_PER_DAY = 5;     // programmes préparés par Gemini par compte et sur 24 heures (les suivants : règles)
@@ -271,7 +265,7 @@ final class ProgrammeGenerator
             $l = in_array($this->lang, ['fr', 'ar', 'en'], true) ? $this->lang : 'fr';
             $this->foods = array_map([AlimentModel::class, 'fromArray'], $this->db->query(
                 "SELECT a.*, COALESCE(NULLIF(c.nom_$l, ''), c.nom_fr) AS categorie_nom, c.role AS categorie_role
-                 FROM etsi_coach_aliment a JOIN etsi_coach_categorie c ON c.id = a.categorie_id
+                 FROM etsi_aliment a JOIN etsi_categorie c ON c.id = a.categorie_id
                  WHERE a.actif = 1 ORDER BY c.id, a.nom_fr"
             )->fetchAll());
         }

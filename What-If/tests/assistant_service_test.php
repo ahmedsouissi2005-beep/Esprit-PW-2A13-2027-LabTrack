@@ -17,7 +17,6 @@
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
 $db = testDb();
-require_once WI_TESTS_MODULE . '/backend/services/ConversationService.php';
 
 $mock = startMockGemini(['cle-test-1']);
 

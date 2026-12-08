@@ -1,7 +1,7 @@
 <?php
 /**
  * What-If/backend/models/SuiviModel.php
- * Entité "suivi" du Coach IA (table etsi_coach_suivi) : une ligne par jour pour un programme
+ * Entité "suivi" du Coach IA (table etsi_suivi) : une ligne par jour pour un programme
  * (clé étrangère programme_id) : poids, eau bue, sommeil, séances de sport, humeur, note.
  * Chaque mesure est facultative : on note ce que l'on veut suivre.
  */

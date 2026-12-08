@@ -4,8 +4,8 @@
  * Backoffice du module "Et si…" (module de Yassine) :
  *  - état de Gemini et chiffres globaux de l'assistant (jamais le contenu des conversations) ;
  *  - chiffres globaux des programmes bien-être (jamais les réponses ni les programmes des patients) ;
- *  - CRUD du catalogue d'aliments : catégories (etsi_coach_categorie) et aliments
- *    (etsi_coach_aliment, clé étrangère categorie_id, jointure pour le nom de la catégorie).
+ *  - CRUD du catalogue d'aliments : catégories (etsi_categorie) et aliments
+ *    (etsi_aliment, clé étrangère categorie_id, jointure pour le nom de la catégorie).
  *    Les aliments actifs servent à composer les repas des programmes et leurs allergènes
  *    complètent la vérification des programmes (ProgrammeGenerator).
  *
@@ -18,13 +18,6 @@
  *  - un aliment désactivé n'est plus utilisé dans les repas (il reste dans le catalogue).
  * Sécurité : rôle admin obligatoire, CSRF sur chaque POST, requêtes préparées, PHP + JS.
  */
-require_once LABTRACK_PATH . '/config/database.php';
-require_once WHATIF_PATH . '/backend/services/GeminiConfig.php';
-require_once WHATIF_PATH . '/backend/services/ConversationService.php';
-require_once __DIR__ . '/ProgrammeController.php';
-require_once __DIR__ . '/../models/CategorieModel.php';
-require_once __DIR__ . '/../models/AlimentModel.php';
-
 class CoachAdminController extends WhatIfController
 {
     /** Nom, portion, allergènes : lettres (toutes langues), chiffres et ponctuation simple */
@@ -39,7 +32,7 @@ class CoachAdminController extends WhatIfController
     public function __construct()
     {
         AuthController::requireRole('admin');
-        $this->db = Database::getConnexion();
+        $this->db = $this->database();
         $this->t = AuthController::loadTranslations();
         $this->lang = AuthController::getLang();
     }
@@ -47,7 +40,7 @@ class CoachAdminController extends WhatIfController
     /** Page "Et si…" : état de Gemini, chiffres de l'assistant et des programmes, catégories et aliments (recherche, filtre, tri) */
     public function dashboard(): void
     {
-        $programmes = new ProgrammeController();   // crée les tables des programmes (et le catalogue de départ) si besoin
+        $programmes = new ProgrammeController();   // chiffres des programmes (adminStats)
         $config = GeminiConfig::load();
         $query = trim((string) ($_GET['q'] ?? ''));
         $categorie = (int) ($_GET['categorie'] ?? 0);
@@ -120,7 +113,7 @@ class CoachAdminController extends WhatIfController
         if ($categorie->getNbAliments() > 0) {
             $this->back('error', 'etsi_a_err_cat_not_empty');
         }
-        $this->db->prepare('DELETE FROM etsi_coach_categorie WHERE id = :id')->execute(['id' => $categorie->getId()]);
+        $this->db->prepare('DELETE FROM etsi_categorie WHERE id = :id')->execute(['id' => $categorie->getId()]);
         $this->back('success', 'etsi_a_msg_cat_deleted');
     }
 
@@ -140,7 +133,7 @@ class CoachAdminController extends WhatIfController
         if (!in_array($values['role'], CategorieModel::ROLES, true)) {
             $errors[] = $this->t['etsi_a_err_role'];
         }
-        if (!$errors && $this->nameTaken('etsi_coach_categorie', $values['nom_fr'], $categorie?->getId())) {
+        if (!$errors && $this->nameTaken('etsi_categorie', $values['nom_fr'], $categorie?->getId())) {
             $errors[] = $this->t['etsi_a_err_cat_exists'];
         }
         if ($errors) {
@@ -148,10 +141,10 @@ class CoachAdminController extends WhatIfController
         }
         $params = ['nom_fr' => $values['nom_fr'], 'nom_ar' => $values['nom_ar'], 'nom_en' => $values['nom_en'], 'role' => $values['role']];
         if ($categorie) {
-            $this->db->prepare('UPDATE etsi_coach_categorie SET nom_fr = :nom_fr, nom_ar = :nom_ar, nom_en = :nom_en, role = :role WHERE id = :id')
+            $this->db->prepare('UPDATE etsi_categorie SET nom_fr = :nom_fr, nom_ar = :nom_ar, nom_en = :nom_en, role = :role WHERE id = :id')
                 ->execute($params + ['id' => $categorie->getId()]);
         } else {
-            $this->db->prepare('INSERT INTO etsi_coach_categorie (nom_fr, nom_ar, nom_en, role) VALUES (:nom_fr, :nom_ar, :nom_en, :role)')->execute($params);
+            $this->db->prepare('INSERT INTO etsi_categorie (nom_fr, nom_ar, nom_en, role) VALUES (:nom_fr, :nom_ar, :nom_en, :role)')->execute($params);
         }
         return [];
     }
@@ -220,7 +213,7 @@ class CoachAdminController extends WhatIfController
         if (!$aliment) {
             $this->back('error', 'etsi_a_not_found');
         }
-        $this->db->prepare('UPDATE etsi_coach_aliment SET actif = :a WHERE id = :id')
+        $this->db->prepare('UPDATE etsi_aliment SET actif = :a WHERE id = :id')
             ->execute(['a' => $aliment->isActif() ? 0 : 1, 'id' => $aliment->getId()]);
         $this->back('success', $aliment->isActif() ? 'etsi_a_msg_food_off' : 'etsi_a_msg_food_on');
     }
@@ -235,7 +228,7 @@ class CoachAdminController extends WhatIfController
         if (!$aliment) {
             $this->back('error', 'etsi_a_not_found');
         }
-        $this->db->prepare('DELETE FROM etsi_coach_aliment WHERE id = :id')->execute(['id' => $aliment->getId()]);
+        $this->db->prepare('DELETE FROM etsi_aliment WHERE id = :id')->execute(['id' => $aliment->getId()]);
         $this->back('success', 'etsi_a_msg_food_deleted');
     }
 
@@ -280,7 +273,7 @@ class CoachAdminController extends WhatIfController
                 }
             }
         }
-        if (!$errors && $this->nameTaken('etsi_coach_aliment', $v['nom_fr'], $aliment?->getId())) {
+        if (!$errors && $this->nameTaken('etsi_aliment', $v['nom_fr'], $aliment?->getId())) {
             $errors[] = $this->t['etsi_a_err_food_exists'];
         }
         if ($errors) {
@@ -296,9 +289,9 @@ class CoachAdminController extends WhatIfController
         $columns = array_keys($params);
         if ($aliment) {
             $set = implode(', ', array_map(fn($c) => "$c = :$c", $columns));
-            $this->db->prepare("UPDATE etsi_coach_aliment SET $set WHERE id = :id")->execute($params + ['id' => $aliment->getId()]);
+            $this->db->prepare("UPDATE etsi_aliment SET $set WHERE id = :id")->execute($params + ['id' => $aliment->getId()]);
         } else {
-            $this->db->prepare('INSERT INTO etsi_coach_aliment (' . implode(', ', $columns) . ') VALUES (:' . implode(', :', $columns) . ')')->execute($params);
+            $this->db->prepare('INSERT INTO etsi_aliment (' . implode(', ', $columns) . ') VALUES (:' . implode(', :', $columns) . ')')->execute($params);
         }
         return [];
     }
@@ -311,8 +304,8 @@ class CoachAdminController extends WhatIfController
     private function categories(): array
     {
         return array_map([CategorieModel::class, 'fromArray'], $this->db->query(
-            'SELECT c.*, COUNT(a.id) AS nb_aliments FROM etsi_coach_categorie c
-             LEFT JOIN etsi_coach_aliment a ON a.categorie_id = c.id
+            'SELECT c.*, COUNT(a.id) AS nb_aliments FROM etsi_categorie c
+             LEFT JOIN etsi_aliment a ON a.categorie_id = c.id
              GROUP BY c.id ORDER BY c.id'
         )->fetchAll());
     }
@@ -320,8 +313,8 @@ class CoachAdminController extends WhatIfController
     private function findCategorie(int $id): ?CategorieModel
     {
         $stmt = $this->db->prepare(
-            'SELECT c.*, COUNT(a.id) AS nb_aliments FROM etsi_coach_categorie c
-             LEFT JOIN etsi_coach_aliment a ON a.categorie_id = c.id WHERE c.id = :id GROUP BY c.id'
+            'SELECT c.*, COUNT(a.id) AS nb_aliments FROM etsi_categorie c
+             LEFT JOIN etsi_aliment a ON a.categorie_id = c.id WHERE c.id = :id GROUP BY c.id'
         );
         $stmt->execute(['id' => $id]);
         $row = $stmt->fetch();
@@ -333,7 +326,7 @@ class CoachAdminController extends WhatIfController
     {
         $l = in_array($this->lang, ['fr', 'ar', 'en'], true) ? $this->lang : 'fr';
         $sql = "SELECT a.*, COALESCE(NULLIF(c.nom_$l, ''), c.nom_fr) AS categorie_nom
-                FROM etsi_coach_aliment a JOIN etsi_coach_categorie c ON c.id = a.categorie_id WHERE 1 = 1";
+                FROM etsi_aliment a JOIN etsi_categorie c ON c.id = a.categorie_id WHERE 1 = 1";
         $params = [];
         if ($categorie > 0) {
             $sql .= ' AND a.categorie_id = :c';
@@ -354,8 +347,8 @@ class CoachAdminController extends WhatIfController
     private function findAliment(int $id): ?AlimentModel
     {
         $stmt = $this->db->prepare(
-            'SELECT a.*, c.nom_fr AS categorie_nom FROM etsi_coach_aliment a
-             JOIN etsi_coach_categorie c ON c.id = a.categorie_id WHERE a.id = :id'
+            'SELECT a.*, c.nom_fr AS categorie_nom FROM etsi_aliment a
+             JOIN etsi_categorie c ON c.id = a.categorie_id WHERE a.id = :id'
         );
         $stmt->execute(['id' => $id]);
         $row = $stmt->fetch();

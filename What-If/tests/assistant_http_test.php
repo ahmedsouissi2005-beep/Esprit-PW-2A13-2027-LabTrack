@@ -19,7 +19,6 @@ require __DIR__ . '/lib.php';
 $base = localUrl($argv[1] ?? null);
 requireServer($base);
 $db = testDb();
-require_once WI_TESTS_MODULE . '/backend/services/GeminiConfig.php';
 $logs = logSizes();
 $root = substr($base, 0, (int) strrpos($base, '/'));   // dossier du projet sur le serveur
 $fr = (require WI_TESTS_ROOT . '/config/lang/fr.php') + (require WI_TESTS_MODULE . '/config/lang/fr.php');
@@ -43,7 +42,7 @@ try {
     // ================= Fichiers protégés =================
     echo "--- Fichiers du module jamais servis par Apache ---\n";
     $anon = $jar();
-    foreach (['What-If/.env.example', 'What-If/.htaccess', 'What-If/README.md', 'What-If/database/schema.sql', 'What-If/tests/lib.php',
+    foreach (['What-If/.env.example', 'What-If/.htaccess', 'What-If/README.md', 'What-If/database/migrations/001_tables_initiales.sql', 'What-If/tests/lib.php',
               'What-If/tests/mock_gemini.php', 'What-If/backend/services/GeminiConfig.php', 'What-If/config/lang/fr.php'] as $path) {
         [$c] = httpRequest($anon, "$root/$path");
         check("$path : refusé", in_array($c, [403, 404], true), "code $c");

@@ -1,30 +1,15 @@
 -- ============================================================
--- LabTrack - Module 5 « Et si… » (What If)
--- Tables du module, base de données : labtrack
+-- What-If/database/migrations/001_tables_initiales.sql
+-- Les 8 tables du module telles que ses versions précédentes les créaient au premier passage,
+-- avant les migrations (mêmes noms, colonnes, index et clés étrangères).
 --
--- Ces tables sont aussi créées automatiquement au premier passage sur le
--- module (ConversationService::ensureTables et ProgrammeController::ensureTables) :
--- ce fichier sert de référence et peut être exécuté dans phpMyAdmin (onglet
--- SQL) APRÈS le database.sql commun, qui crée la table utilisateur.
---
--- Données de départ, insérées par le PHP au premier usage si les tables sont vides :
---   - etsi_coach_categorie <- What-If/config/coach_aliments.php
---   - etsi_coach_aliment   <- What-If/config/coach_aliments.php
---
--- Confidentialité : chaque conversation, chaque programme et chaque appel à
--- Gemini appartient à un utilisateur (user_id). Les contrôleurs ne lisent et ne
--- modifient que les lignes du compte connecté ; la suppression d'un compte
--- supprime ses données (ON DELETE CASCADE).
+-- IF NOT EXISTS : sur une base qui a déjà ces tables, rien ne change et aucune donnée n'est touchée.
+-- Sur une base neuve, elles sont créées ici, puis les migrations suivantes les amènent au format actuel.
+-- La table utilisateur (database.sql commun) doit exister : toutes les données appartiennent à un compte
+-- et sont supprimées avec lui (ON DELETE CASCADE).
 -- ============================================================
 
-USE labtrack;
-
--- ------------------------------------------------------------
--- Assistant What-If (Google Gemini)
--- ------------------------------------------------------------
-
--- Conversations : titre, mémoire courte (faits utiles donnés par l'utilisateur,
--- tenue à jour par Gemini) et indicateur « urgence signalée »
+-- Assistant What-If : conversations (titre, mémoire courte tenue à jour par Gemini, urgence signalée)
 CREATE TABLE IF NOT EXISTS etsi_ia_conversation (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
@@ -49,8 +34,7 @@ CREATE TABLE IF NOT EXISTS etsi_ia_message (
     CONSTRAINT fk_ia_msg_conv FOREIGN KEY (conversation_id) REFERENCES etsi_ia_conversation(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Journal des appels à Gemini (assistant, programmes et dictée vocale) : limites par compte et
--- statistiques du backoffice. Aucun texte de question ni de réponse n'y est gardé.
+-- Journal des appels à Gemini (assistant, programmes, dictée) : jamais le texte des questions ni des réponses
 CREATE TABLE IF NOT EXISTS etsi_ia_appel (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
@@ -73,10 +57,7 @@ CREATE TABLE IF NOT EXISTS etsi_ia_accord (
     CONSTRAINT fk_ia_accord_user FOREIGN KEY (user_id) REFERENCES utilisateur(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------
--- Programme bien-être (formulaire, programme, suivi)
--- ------------------------------------------------------------
-
+-- Programmes bien-être (réponses au formulaire, estimations, contenu en JSON, semaines cochées)
 CREATE TABLE IF NOT EXISTS etsi_coach_programme (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
@@ -93,7 +74,7 @@ CREATE TABLE IF NOT EXISTS etsi_coach_programme (
     CONSTRAINT fk_coach_prog_user FOREIGN KEY (user_id) REFERENCES utilisateur(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Suivi quotidien d'un programme (un relevé par jour)
+-- Suivi quotidien d'un programme (une journée par jour)
 CREATE TABLE IF NOT EXISTS etsi_coach_suivi (
     id INT AUTO_INCREMENT PRIMARY KEY,
     programme_id INT NOT NULL,
@@ -109,7 +90,7 @@ CREATE TABLE IF NOT EXISTS etsi_coach_suivi (
     CONSTRAINT fk_coach_suivi_prog FOREIGN KEY (programme_id) REFERENCES etsi_coach_programme(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Catalogue d'aliments (CRUD du backoffice) : catégories (1) -> aliments (N)
+-- Catalogue d'aliments (backoffice) : catégories (1) -> aliments (N)
 CREATE TABLE IF NOT EXISTS etsi_coach_categorie (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nom_fr VARCHAR(60) NOT NULL,

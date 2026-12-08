@@ -2,8 +2,9 @@
 /**
  * What-If/tests/run_all.php - lance tous les tests du module, puis affiche un résumé.
  *
- * Sans argument : les tests qui n'ont pas besoin d'Apache : textes des 3 langues, client Gemini face au serveur
- * simulé, conversations de l'assistant et préparation des programmes (MySQL démarré pour ces deux derniers).
+ * Sans argument : les tests qui n'ont pas besoin d'Apache : textes des 3 langues, horloge, migrations de la base (dans des
+ * bases temporaires), client Gemini face au serveur simulé, conversations de l'assistant et préparation des
+ * programmes (MySQL démarré pour les migrations, les conversations et les programmes).
  * Avec l'adresse locale de index.php : aussi les tests HTTP de l'assistant, du programme et du backoffice
  * (Apache et MySQL démarrés). Aucun test n'appelle le vrai Gemini : ceux qui en ont besoin utilisent le serveur simulé.
  *
@@ -13,7 +14,7 @@ declare(strict_types=1);
 require __DIR__ . '/lib.php';
 
 $url = isset($argv[1]) ? localUrl($argv[1]) : null;
-$tests = ['texts_test.php', 'gemini_client_test.php', 'assistant_service_test.php', 'programme_generator_test.php'];
+$tests = ['texts_test.php', 'clock_test.php', 'migration_test.php', 'gemini_client_test.php', 'assistant_service_test.php', 'programme_generator_test.php'];
 if ($url !== null) {
     array_push($tests, 'assistant_http_test.php', 'programme_http_test.php');
 }

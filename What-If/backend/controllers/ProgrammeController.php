@@ -8,25 +8,17 @@
  *     dossier médical du compte (MedicalContext, lecture seule) ; chaque réponse est revérifiée par PHP.
  *  2. Préparation (ProgrammeGenerator) : estimations PHP, puis rédaction par Gemini si l'utilisateur l'accepte,
  *     sinon (ou si Gemini ne répond pas) par les règles de LabTrack.
- *  3. Tableau de bord du programme et suivi (etsi_coach_suivi : CRUD de la journée d'aujourd'hui).
+ *  3. Tableau de bord du programme et suivi (etsi_suivi : CRUD de la journée d'aujourd'hui).
  *
  * Sécurité : connexion obligatoire, chaque programme et chaque journée relus avec « appartient au compte
  * connecté », CSRF sur chaque POST, requêtes préparées, clé API uniquement côté serveur.
  * Conseils généraux de bien-être : jamais de diagnostic ni de traitement.
  */
-require_once LABTRACK_PATH . '/config/database.php';
-require_once WHATIF_PATH . '/backend/services/GeminiClient.php';
-require_once WHATIF_PATH . '/backend/services/ProgrammeGenerator.php';
-require_once WHATIF_PATH . '/backend/services/MedicalContext.php';
-require_once __DIR__ . '/../models/ProgrammeModel.php';
-require_once __DIR__ . '/../models/SuiviModel.php';
-
 class ProgrammeController extends WhatIfController
 {
     public const DUREE_MIN = 4;
     public const DUREE_MAX = 26;
     private const TEXT_MAX = 200;
-    private const TIMEZONE = 'Africa/Tunis';   // dates du suivi : jour local de LabTrack (PHP de XAMPP est réglé sur Europe/Berlin)
 
     private PDO $db;
     private array $t;
@@ -37,12 +29,11 @@ class ProgrammeController extends WhatIfController
     /** @param GeminiClient|null $gemini client Gemini (remplaçable dans les tests) */
     public function __construct(?GeminiClient $gemini = null)
     {
-        $this->db = Database::getConnexion();
+        $this->db = $this->database();
         $this->t = AuthController::loadTranslations();
         $this->lang = AuthController::getLang();
         $this->questions = require WHATIF_PATH . '/config/coach_questions.php';
         $this->gemini = $gemini ?? GeminiClient::forServer();
-        $this->ensureTables();
     }
 
     // ==============================================================
@@ -163,7 +154,7 @@ class ProgrammeController extends WhatIfController
             $weeks = $programme->getSemainesFaites();
             $weeks = in_array($week, $weeks, true) ? array_diff($weeks, [$week]) : array_merge($weeks, [$week]);
             sort($weeks);
-            $this->db->prepare('UPDATE etsi_coach_programme SET semaines_faites = :w WHERE id = :id AND user_id = :u')
+            $this->db->prepare('UPDATE etsi_programme SET semaines_faites = :w WHERE id = :id AND user_id = :u')
                 ->execute(['w' => implode(',', $weeks), 'id' => $programme->getId(), 'u' => $this->me()]);
         }
         $this->redirect('etsi_programme', 'id=' . $programme->getId() . '#semaines');
@@ -173,7 +164,7 @@ class ProgrammeController extends WhatIfController
     public function deleteProgramme(): void
     {
         $programme = $this->postProgramme();
-        $this->db->prepare('DELETE FROM etsi_coach_programme WHERE id = :id AND user_id = :u')->execute(['id' => $programme->getId(), 'u' => $this->me()]);
+        $this->db->prepare('DELETE FROM etsi_programme WHERE id = :id AND user_id = :u')->execute(['id' => $programme->getId(), 'u' => $this->me()]);
         AuthController::setFlash('success', 'etsi_p_msg_deleted');
         $this->redirect('etsi_programme');
     }
@@ -183,7 +174,7 @@ class ProgrammeController extends WhatIfController
     {
         AuthController::requireAuth();
         $stmt = $this->db->prepare(
-            'SELECT s.id, s.programme_id, s.date_suivi FROM etsi_coach_suivi s JOIN etsi_coach_programme p ON p.id = s.programme_id
+            'SELECT s.id, s.programme_id, s.date_suivi FROM etsi_suivi s JOIN etsi_programme p ON p.id = s.programme_id
              WHERE s.id = :id AND p.user_id = :u'
         );
         $stmt->execute(['id' => (int) ($_POST['id'] ?? 0), 'u' => $this->me()]);
@@ -192,11 +183,11 @@ class ProgrammeController extends WhatIfController
             $this->redirect('etsi_programme');
         }
         // Une journée passée est fermée : seule celle d'aujourd'hui peut encore être supprimée
-        if ($row['date_suivi'] !== $this->today()) {
+        if ($row['date_suivi'] !== WhatIfClock::today()) {
             AuthController::setFlash('error', 'etsi_p_err_locked');
             $this->redirect('etsi_programme', 'id=' . (int) $row['programme_id'] . '#suivi');
         }
-        $this->db->prepare('DELETE FROM etsi_coach_suivi WHERE id = :id')->execute(['id' => (int) $row['id']]);
+        $this->db->prepare('DELETE FROM etsi_suivi WHERE id = :id')->execute(['id' => (int) $row['id']]);
         AuthController::setFlash('success', 'etsi_p_msg_suivi_deleted');
         $this->redirect('etsi_programme', 'id=' . (int) $row['programme_id'] . '#suivi');
     }
@@ -218,19 +209,19 @@ class ProgrammeController extends WhatIfController
     {
         $count = fn(string $sql): int => (int) $this->db->query($sql)->fetchColumn();
         $goals = array_fill_keys(['perte', 'muscle', 'maintien', 'forme'], 0);
-        foreach ($this->db->query('SELECT objectif, COUNT(*) n FROM etsi_coach_programme GROUP BY objectif')->fetchAll() as $row) {
+        foreach ($this->db->query('SELECT objectif, COUNT(*) n FROM etsi_programme GROUP BY objectif')->fetchAll() as $row) {
             $goals[$row['objectif']] = (int) $row['n'];
         }
         return [
-            'programmes'    => $count('SELECT COUNT(*) FROM etsi_coach_programme'),
-            'programmes_ai' => $count("SELECT COUNT(*) FROM etsi_coach_programme WHERE modele <> 'regles'"),
-            'users'         => $count('SELECT COUNT(DISTINCT user_id) FROM etsi_coach_programme'),
-            'avg_weeks'     => (int) round((float) $this->db->query('SELECT COALESCE(AVG(duree_semaines), 0) FROM etsi_coach_programme')->fetchColumn()),
-            'suivis'        => $count('SELECT COUNT(*) FROM etsi_coach_suivi'),
+            'programmes'    => $count('SELECT COUNT(*) FROM etsi_programme'),
+            'programmes_ai' => $count("SELECT COUNT(*) FROM etsi_programme WHERE modele <> 'regles'"),
+            'users'         => $count('SELECT COUNT(DISTINCT user_id) FROM etsi_programme'),
+            'avg_weeks'     => (int) round((float) $this->db->query('SELECT COALESCE(AVG(duree_semaines), 0) FROM etsi_programme')->fetchColumn()),
+            'suivis'        => $count('SELECT COUNT(*) FROM etsi_suivi'),
             'goals'         => $goals,
-            'categories'    => $count('SELECT COUNT(*) FROM etsi_coach_categorie'),
-            'aliments'      => $count('SELECT COUNT(*) FROM etsi_coach_aliment'),
-            'aliments_on'   => $count('SELECT COUNT(*) FROM etsi_coach_aliment WHERE actif = 1'),
+            'categories'    => $count('SELECT COUNT(*) FROM etsi_categorie'),
+            'aliments'      => $count('SELECT COUNT(*) FROM etsi_aliment'),
+            'aliments_on'   => $count('SELECT COUNT(*) FROM etsi_aliment WHERE actif = 1'),
         ];
     }
 
@@ -425,7 +416,7 @@ class ProgrammeController extends WhatIfController
         $generator = new ProgrammeGenerator($this->db, $this->t, $this->lang, $this->questions, $this->gemini);
         $result = $generator->build($userId, $answers, (int) $answers['duree'], $useAi);
         $this->db->prepare(
-            'INSERT INTO etsi_coach_programme (user_id, objectif, duree_semaines, profil, estimations, contenu, modele)
+            'INSERT INTO etsi_programme (user_id, objectif, duree_semaines, profil, estimations, contenu, modele)
              VALUES (:user, :objectif, :duree, :profil, :estimations, :contenu, :modele)'
         )->execute([
             'user'        => $userId,
@@ -450,8 +441,8 @@ class ProgrammeController extends WhatIfController
     public function programmesOf(int $userId): array
     {
         $stmt = $this->db->prepare(
-            'SELECT p.*, COUNT(s.id) AS suivis FROM etsi_coach_programme p
-             LEFT JOIN etsi_coach_suivi s ON s.programme_id = p.id
+            'SELECT p.*, COUNT(s.id) AS suivis FROM etsi_programme p
+             LEFT JOIN etsi_suivi s ON s.programme_id = p.id
              WHERE p.user_id = :u GROUP BY p.id ORDER BY p.id DESC'
         );
         $stmt->execute(['u' => $userId]);
@@ -460,7 +451,7 @@ class ProgrammeController extends WhatIfController
 
     private function findProgramme(int $id, int $userId): ?ProgrammeModel
     {
-        $stmt = $this->db->prepare('SELECT * FROM etsi_coach_programme WHERE id = :id AND user_id = :u');
+        $stmt = $this->db->prepare('SELECT * FROM etsi_programme WHERE id = :id AND user_id = :u');
         $stmt->execute(['id' => $id, 'u' => $userId]);
         $row = $stmt->fetch();
         return $row ? ProgrammeModel::fromArray($row) : null;
@@ -469,15 +460,9 @@ class ProgrammeController extends WhatIfController
     /** Journal de suivi d'un programme, du plus ancien au plus récent (pour la courbe) */
     private function suivisOf(int $programmeId): array
     {
-        $stmt = $this->db->prepare('SELECT * FROM etsi_coach_suivi WHERE programme_id = :p ORDER BY date_suivi, id');
+        $stmt = $this->db->prepare('SELECT * FROM etsi_suivi WHERE programme_id = :p ORDER BY date_suivi, id');
         $stmt->execute(['p' => $programmeId]);
         return array_map([SuiviModel::class, 'fromArray'], $stmt->fetchAll());
-    }
-
-    /** Date du jour (Y-m-d) dans le fuseau de LabTrack */
-    private function today(): string
-    {
-        return (new DateTimeImmutable('now', new DateTimeZone(self::TIMEZONE)))->format('Y-m-d');
     }
 
     /**
@@ -489,7 +474,7 @@ class ProgrammeController extends WhatIfController
     {
         $start = new DateTimeImmutable(substr($p->getCreatedAt(), 0, 10));
         $days = $p->getDureeSemaines() * 7;
-        $today = $this->today();
+        $today = WhatIfClock::today();
         $day = (int) $start->diff(new DateTimeImmutable($today))->format('%r%a') + 1;   // 1 = premier jour du défi
         return [
             'start' => $start->format('Y-m-d'),
@@ -561,12 +546,12 @@ class ProgrammeController extends WhatIfController
         $params = $values + ['note' => $note !== '' ? $note : null, 'date_suivi' => $period['today'], 'p' => $p->getId()];
         if ($todayEntry) {
             // Correction de la journée d'aujourd'hui (la condition sur la date garantit qu'un jour passé reste fermé)
-            $this->db->prepare('UPDATE etsi_coach_suivi SET poids = :poids, eau_l = :eau_l, sommeil_h = :sommeil_h, seances = :seances,
+            $this->db->prepare('UPDATE etsi_suivi SET poids = :poids, eau_l = :eau_l, sommeil_h = :sommeil_h, seances = :seances,
                                 humeur = :humeur, note = :note WHERE id = :id AND programme_id = :p AND date_suivi = :date_suivi')
                 ->execute($params + ['id' => $todayEntry->getId()]);
         } else {
             // Première saisie du jour (si une autre page l'a déjà créée entre-temps, elle est remplacée)
-            $this->db->prepare('INSERT INTO etsi_coach_suivi (programme_id, date_suivi, poids, eau_l, sommeil_h, seances, humeur, note)
+            $this->db->prepare('INSERT INTO etsi_suivi (programme_id, date_suivi, poids, eau_l, sommeil_h, seances, humeur, note)
                                 VALUES (:p, :date_suivi, :poids, :eau_l, :sommeil_h, :seances, :humeur, :note)
                                 ON DUPLICATE KEY UPDATE poids = VALUES(poids), eau_l = VALUES(eau_l), sommeil_h = VALUES(sommeil_h),
                                     seances = VALUES(seances), humeur = VALUES(humeur), note = VALUES(note)')
@@ -584,107 +569,5 @@ class ProgrammeController extends WhatIfController
     private function me(): int
     {
         return (int) ($_SESSION['user_id'] ?? 0);
-    }
-
-    /** Tables du programme et du catalogue (même schéma dans What-If/database/schema.sql), créées au premier usage */
-    private function ensureTables(): void
-    {
-        if (!empty($_SESSION['etsi_programme_tables_v4'])) {
-            return;
-        }
-        $this->db->exec(
-            "CREATE TABLE IF NOT EXISTS etsi_coach_programme (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                user_id INT NOT NULL,
-                objectif VARCHAR(20) NOT NULL,
-                duree_semaines TINYINT UNSIGNED NOT NULL,
-                profil TEXT NOT NULL,
-                estimations TEXT NOT NULL,
-                contenu MEDIUMTEXT NOT NULL,
-                semaines_faites VARCHAR(255) NOT NULL DEFAULT '',
-                modele VARCHAR(60) NOT NULL DEFAULT '',
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
-                KEY idx_coach_prog_user (user_id),
-                CONSTRAINT fk_coach_prog_user FOREIGN KEY (user_id) REFERENCES utilisateur(id) ON DELETE CASCADE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
-        );
-        $this->db->exec(
-            "CREATE TABLE IF NOT EXISTS etsi_coach_suivi (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                programme_id INT NOT NULL,
-                date_suivi DATE NOT NULL,
-                poids DECIMAL(4,1) NULL,
-                eau_l DECIMAL(3,1) NULL,
-                sommeil_h DECIMAL(3,1) NULL,
-                seances TINYINT UNSIGNED NULL,
-                humeur TINYINT UNSIGNED NULL,
-                note VARCHAR(200) NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE KEY uq_coach_suivi (programme_id, date_suivi),
-                CONSTRAINT fk_coach_suivi_prog FOREIGN KEY (programme_id) REFERENCES etsi_coach_programme(id) ON DELETE CASCADE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
-        );
-        // Catalogue d'aliments (CRUD du backoffice) : catégories (1) -> aliments (N)
-        $this->db->exec(
-            "CREATE TABLE IF NOT EXISTS etsi_coach_categorie (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                nom_fr VARCHAR(60) NOT NULL,
-                nom_ar VARCHAR(60) NOT NULL DEFAULT '',
-                nom_en VARCHAR(60) NOT NULL DEFAULT '',
-                role ENUM('legumes','fruits','cereales','legumineuses','proteines','laitiers','graisses','boissons','autre') NOT NULL DEFAULT 'autre',
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE KEY uq_coach_categorie (nom_fr)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
-        );
-        $this->db->exec(
-            "CREATE TABLE IF NOT EXISTS etsi_coach_aliment (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                categorie_id INT NOT NULL,
-                nom_fr VARCHAR(80) NOT NULL,
-                nom_ar VARCHAR(80) NOT NULL DEFAULT '',
-                nom_en VARCHAR(80) NOT NULL DEFAULT '',
-                kcal SMALLINT UNSIGNED NOT NULL,
-                proteines DECIMAL(4,1) NOT NULL,
-                glucides DECIMAL(4,1) NOT NULL,
-                lipides DECIMAL(4,1) NOT NULL,
-                portion_habituelle VARCHAR(60) NULL,
-                allergenes VARCHAR(120) NULL,
-                est_local TINYINT(1) NOT NULL DEFAULT 1,
-                actif TINYINT(1) NOT NULL DEFAULT 1,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE KEY uq_coach_aliment (nom_fr),
-                KEY idx_coach_aliment_cat (categorie_id, actif),
-                CONSTRAINT fk_coach_aliment_cat FOREIGN KEY (categorie_id) REFERENCES etsi_coach_categorie(id) ON DELETE RESTRICT
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
-        );
-        // Catalogue créé avant le mode « règles » : ajout du rôle des catégories (MariaDB),
-        // puis rôle des catégories de départ retrouvées par leur nom français
-        $this->db->exec("ALTER TABLE etsi_coach_categorie ADD COLUMN IF NOT EXISTS
-            role ENUM('legumes','fruits','cereales','legumineuses','proteines','laitiers','graisses','boissons','autre') NOT NULL DEFAULT 'autre' AFTER nom_en");
-        $seed = require WHATIF_PATH . '/config/coach_aliments.php';
-        $setRole = $this->db->prepare("UPDATE etsi_coach_categorie SET role = :role WHERE nom_fr = :fr AND role = 'autre'");
-        foreach ($seed['categories'] as $role => [$fr]) {
-            $setRole->execute(['role' => $role, 'fr' => $fr]);
-        }
-        if ((int) $this->db->query('SELECT COUNT(*) FROM etsi_coach_categorie')->fetchColumn() === 0) {
-            $cat = $this->db->prepare('INSERT INTO etsi_coach_categorie (nom_fr, nom_ar, nom_en, role) VALUES (:fr, :ar, :en, :role)');
-            $ids = [];
-            foreach ($seed['categories'] as $key => [$fr, $ar, $en]) {
-                $cat->execute(['fr' => $fr, 'ar' => $ar, 'en' => $en, 'role' => $key]);
-                $ids[$key] = (int) $this->db->lastInsertId();
-            }
-            $food = $this->db->prepare(
-                'INSERT INTO etsi_coach_aliment (categorie_id, nom_fr, nom_ar, nom_en, kcal, proteines, glucides, lipides, portion_habituelle, allergenes, est_local)
-                 VALUES (:c, :fr, :ar, :en, :kcal, :p, :g, :l, :portion, :allergenes, :local)'
-            );
-            foreach ($seed['aliments'] as [$key, $fr, $ar, $en, $kcal, $p, $g, $l, $portion, $allergenes, $local]) {
-                $food->execute(['c' => $ids[$key], 'fr' => $fr, 'ar' => $ar, 'en' => $en, 'kcal' => $kcal, 'p' => $p, 'g' => $g, 'l' => $l,
-                                'portion' => $portion, 'allergenes' => $allergenes !== '' ? $allergenes : null, 'local' => $local ? 1 : 0]);
-            }
-        }
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            $_SESSION['etsi_programme_tables_v4'] = true;
-        }
     }
 }

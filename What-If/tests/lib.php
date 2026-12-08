@@ -15,6 +15,7 @@ if (PHP_SAPI !== 'cli') {
 
 define('WI_TESTS_ROOT', dirname(__DIR__, 2));   // racine du projet LabTrack
 define('WI_TESTS_MODULE', dirname(__DIR__));    // dossier What-If
+require_once WI_TESTS_MODULE . '/bootstrap.php';  // constantes et chargement des classes du module, comme sur le site
 
 $wiPass = 0;
 $wiFail = 0;
@@ -88,15 +89,18 @@ function requireServer(string $base): void
 // Comptes de test (base locale du projet)
 // ==============================================================
 
-/** Connexion à la base du projet (config/database.php) ; le module est chargé comme par index.php */
-function testDb(): PDO
+/**
+ * Connexion à la base du projet (config/database.php), tables du module à jour comme sur le site : les migrations
+ * en attente sont appliquées. $migrate = false : connexion seule (test des migrations, qui travaille à part).
+ */
+function testDb(bool $migrate = true): PDO
 {
-    if (!defined('WHATIF_PATH')) {
-        define('WHATIF_PATH', WI_TESTS_MODULE);
-        define('LABTRACK_PATH', WI_TESTS_ROOT);
-    }
     require_once WI_TESTS_ROOT . '/config/database.php';
-    return Database::getConnexion();
+    $db = Database::getConnexion();
+    if ($migrate) {
+        WhatIfMigrator::ensureUpToDate($db);
+    }
+    return $db;
 }
 
 /**

@@ -11,10 +11,7 @@
  * Lancer : php What-If/tests/gemini_client_test.php
  */
 declare(strict_types=1);
-require __DIR__ . '/lib.php';
-define('WHATIF_PATH', WI_TESTS_MODULE);
-define('LABTRACK_PATH', WI_TESTS_ROOT);
-require_once WI_TESTS_MODULE . '/backend/services/GeminiClient.php';
+require __DIR__ . '/lib.php';   // charge aussi What-If/bootstrap.php (constantes, chargement des classes)
 
 $mock = startMockGemini(['cle-test-1', 'cle-test-2']);
 $schema = ['type' => 'OBJECT', 'properties' => ['reponse' => ['type' => 'STRING']], 'required' => ['reponse'], 'propertyOrdering' => ['reponse']];

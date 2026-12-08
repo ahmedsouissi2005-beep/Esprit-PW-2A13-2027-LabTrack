@@ -1,8 +1,8 @@
 <?php
 /**
  * What-If/backend/models/CategorieModel.php
- * Entité "catégorie d'aliments" du Coach IA (table etsi_coach_categorie), gérée par
- * l'administrateur. Une catégorie regroupe plusieurs aliments (etsi_coach_aliment.categorie_id).
+ * Entité "catégorie d'aliments" du Coach IA (table etsi_categorie), gérée par
+ * l'administrateur. Une catégorie regroupe plusieurs aliments (etsi_aliment.categorie_id).
  */
 class CategorieModel
 {

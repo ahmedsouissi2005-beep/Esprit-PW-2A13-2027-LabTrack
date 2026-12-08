@@ -14,23 +14,6 @@
  *  - Dictée (transcribe) : l'enregistrement WAV est vérifié (format, durée, taille), envoyé à Gemini pour être transcrit
  *    dans la langue réellement parlée, puis oublié : il n'est jamais écrit sur le disque ni en base.
  */
-require_once __DIR__ . '/GeminiClient.php';
-require_once __DIR__ . '/AssistantPrompt.php';
-require_once __DIR__ . '/../models/ConversationModel.php';
-require_once __DIR__ . '/../models/MessageModel.php';
-
-/**
- * Demande refusée avant tout appel à Gemini. Codes : empty, too_long, consent, not_found, user_rate, user_daily ;
- * dictée : audio_format, audio_empty, audio_too_long, voice_rate, voice_daily.
- */
-final class AssistantException extends RuntimeException
-{
-    public function __construct(public readonly string $codeName, public readonly int $retryAfter = 0)
-    {
-        parent::__construct('assistant: ' . $codeName);
-    }
-}
-
 final class ConversationService
 {
     public const MESSAGE_MAX = 2000;        // caractères par message de l'utilisateur
@@ -42,7 +25,6 @@ final class ConversationService
     public const VOICE_BYTES_MAX = 2200000; // 60 s de WAV mono 16 kHz 16 bits ≈ 1,9 Mo
     private const VOICE_PER_MINUTE = 8;     // dictées par compte et par minute
     private const VOICE_PER_DAY = 100;      // dictées réussies par compte sur 24 heures
-    private const TIMEZONE = 'Africa/Tunis';
     private const ANSWER_MAX = 20000;
     private const TITLE_MAX = 80;
     private const FACT_MAX = 200;
@@ -51,7 +33,6 @@ final class ConversationService
 
     public function __construct(private PDO $db, private GeminiClient $gemini)
     {
-        self::ensureTables($db);
     }
 
     public function isConfigured(): bool
@@ -161,7 +142,7 @@ final class ConversationService
         }
         $turns[] = ['role' => 'user', 'text' => $text];
         // Réponse dans la langue choisie par l'utilisateur (langue de l'interface), quelle que soit celle du message
-        $system = AssistantPrompt::system($lang, $conversation ? $conversation->getMemoire() : [], $this->today(), $lang);
+        $system = AssistantPrompt::system($lang, $conversation ? $conversation->getMemoire() : [], WhatIfClock::today(), $lang);
 
         $started = microtime(true);
         try {
@@ -386,11 +367,6 @@ final class ConversationService
         return mb_strlen($first) > 60 ? rtrim(mb_substr($first, 0, 57)) . '…' : $first;
     }
 
-    private function today(): string
-    {
-        return (new DateTimeImmutable('now', new DateTimeZone(self::TIMEZONE)))->format('Y-m-d');
-    }
-
     /**
      * Note un appel à Gemini (assistant, programme ou dictée vocale) : statut (ok ou code d'erreur), modèle, durée, jetons.
      * Sert aux limites par compte et aux statistiques du backoffice ; le contenu des messages n'y figure jamais.
@@ -413,7 +389,6 @@ final class ConversationService
     /** Chiffres globaux pour le backoffice (jamais le contenu des conversations) */
     public static function stats(PDO $db): array
     {
-        self::ensureTables($db);
         $count = fn(string $sql): int => (int) $db->query($sql)->fetchColumn();
         $errors = [];
         foreach ($db->query("SELECT statut, COUNT(*) n FROM etsi_ia_appel WHERE statut <> 'ok' AND created_at >= NOW() - INTERVAL 1 DAY GROUP BY statut ORDER BY n DESC")->fetchAll() as $row) {
@@ -429,66 +404,5 @@ final class ConversationService
             'avg_ms'        => $count("SELECT COALESCE(ROUND(AVG(duree_ms)), 0) FROM etsi_ia_appel WHERE statut = 'ok' AND type = 'assistant' AND created_at >= NOW() - INTERVAL 7 DAY"),
             'errors_24h'    => $errors,
         ];
-    }
-
-    /** Tables de l'assistant (même schéma dans What-If/database/schema.sql), créées au premier usage */
-    public static function ensureTables(PDO $db): void
-    {
-        if (!empty($_SESSION['etsi_ia_tables_v2'])) {
-            return;
-        }
-        $db->exec(
-            "CREATE TABLE IF NOT EXISTS etsi_ia_conversation (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                user_id INT NOT NULL,
-                titre VARCHAR(80) NOT NULL DEFAULT '',
-                memoire TEXT NULL,
-                urgence TINYINT(1) NOT NULL DEFAULT 0,
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                KEY idx_ia_conv_user (user_id, updated_at),
-                CONSTRAINT fk_ia_conv_user FOREIGN KEY (user_id) REFERENCES utilisateur(id) ON DELETE CASCADE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
-        );
-        $db->exec(
-            "CREATE TABLE IF NOT EXISTS etsi_ia_message (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                conversation_id INT NOT NULL,
-                role ENUM('user','assistant') NOT NULL,
-                contenu MEDIUMTEXT NOT NULL,
-                meta TEXT NULL,
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                KEY idx_ia_msg_conv (conversation_id, id),
-                CONSTRAINT fk_ia_msg_conv FOREIGN KEY (conversation_id) REFERENCES etsi_ia_conversation(id) ON DELETE CASCADE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
-        );
-        $db->exec(
-            "CREATE TABLE IF NOT EXISTS etsi_ia_appel (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                user_id INT NOT NULL,
-                type ENUM('assistant','programme','voix') NOT NULL,
-                statut VARCHAR(20) NOT NULL,
-                modele VARCHAR(60) NOT NULL DEFAULT '',
-                duree_ms INT UNSIGNED NOT NULL DEFAULT 0,
-                jetons INT UNSIGNED NOT NULL DEFAULT 0,
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                KEY idx_ia_appel_user (user_id, type, created_at),
-                KEY idx_ia_appel_date (created_at),
-                CONSTRAINT fk_ia_appel_user FOREIGN KEY (user_id) REFERENCES utilisateur(id) ON DELETE CASCADE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
-        );
-        $db->exec(
-            "CREATE TABLE IF NOT EXISTS etsi_ia_accord (
-                user_id INT PRIMARY KEY,
-                version SMALLINT UNSIGNED NOT NULL,
-                accepted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                CONSTRAINT fk_ia_accord_user FOREIGN KEY (user_id) REFERENCES utilisateur(id) ON DELETE CASCADE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
-        );
-        // Tables créées avant la dictée vocale : le type « voix » est ajouté au journal des appels
-        $db->exec("ALTER TABLE etsi_ia_appel MODIFY type ENUM('assistant','programme','voix') NOT NULL");
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            $_SESSION['etsi_ia_tables_v2'] = true;
-        }
     }
 }

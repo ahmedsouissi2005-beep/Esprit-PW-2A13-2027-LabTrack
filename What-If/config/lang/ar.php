@@ -15,6 +15,7 @@ return (require __DIR__ . '/assistant_ar.php') + (require __DIR__ . '/coach_ar.p
     'etsi_step_undo'    => 'إلغاء التأشير',
     'etsi_imc'          => 'مؤشر كتلة الجسم',
     'etsi_err_js_range' => 'أدخل عددًا بين %min و%max.',
+    'etsi_err_unavailable' => 'وحدة «ماذا لو…» غير متاحة مؤقتًا. أعد المحاولة بعد قليل.',
 
     // لوحة الإدارة
     'etsi_admin_title' => 'وحدة « ماذا لو… »: المساعد وبرنامج العافية',

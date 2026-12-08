@@ -17,7 +17,6 @@ require __DIR__ . '/lib.php';
 $base = localUrl($argv[1] ?? null);
 requireServer($base);
 $db = testDb();
-require_once WI_TESTS_MODULE . '/backend/services/ProgrammeGenerator.php';
 $logs = logSizes();
 $fr = (require WI_TESTS_ROOT . '/config/lang/fr.php') + (require WI_TESTS_MODULE . '/config/lang/fr.php');
 $envFile = WI_TESTS_MODULE . '/.env';
@@ -84,12 +83,12 @@ try {
         str_contains($body, 'name="age" class="form-control is-invalid"') && str_contains($body, 'is-invalid" data-pf-field="objectif"')
         && str_contains($body, 'name="cigarettes" class="form-control is-invalid"') && str_contains($body, 'name="duree" class="form-control is-invalid"'));
     [$c] = httpRequest($jarA, "$base?page=etsi_programme_form", ['csrf_token' => 'jeton-faux'] + $post);
-    check('jeton CSRF faux : rien d\'enregistré', $c === 200 && (int) $value('SELECT COUNT(*) FROM etsi_coach_programme WHERE user_id = :u', ['u' => $a['id']]) === 0);
+    check('jeton CSRF faux : rien d\'enregistré', $c === 200 && (int) $value('SELECT COUNT(*) FROM etsi_programme WHERE user_id = :u', ['u' => $a['id']]) === 0);
 
     [$c, , $h] = httpRequest($jarA, "$base?page=etsi_programme_form", ['csrf_token' => $token($jarA)] + $post);
     $programmeId = $createdId($h);
     check('formulaire valide : programme créé, redirection vers sa page', $c === 302 && $programmeId > 0, "code $c");
-    $row = $db->query('SELECT modele, profil, duree_semaines FROM etsi_coach_programme WHERE id = ' . $programmeId)->fetch() ?: [];
+    $row = $db->query('SELECT modele, profil, duree_semaines FROM etsi_programme WHERE id = ' . $programmeId)->fetch() ?: [];
     check('programme préparé avec les règles de LabTrack (Gemini non demandé)', ($row['modele'] ?? '') === 'regles' && (int) $row['duree_semaines'] === 6);
     $profile = json_decode((string) ($row['profil'] ?? ''), true) ?: [];
     check('réponses lues comme prévu (1m66, 68,5, 23h30, cases cochées, « aucun », question conditionnelle)', $profile == $parsed && !isset($profile['cigarettes']),
@@ -103,24 +102,24 @@ try {
     // ================= Étapes et suivi =================
     echo "\n--- Étapes de la semaine et suivi du jour ---\n";
     $csrf = $token($jarA, "etsi_programme&id=$programmeId");
-    $weeks = fn(): string => (string) $value('SELECT semaines_faites FROM etsi_coach_programme WHERE id = :id', ['id' => $programmeId]);
+    $weeks = fn(): string => (string) $value('SELECT semaines_faites FROM etsi_programme WHERE id = :id', ['id' => $programmeId]);
     httpRequest($jarA, "$base?page=etsi_programme_week", ['csrf_token' => $csrf, 'id' => $programmeId, 'semaine' => '2']);
     check('semaine 2 cochée', $weeks() === '2', $weeks());
     httpRequest($jarA, "$base?page=etsi_programme_week", ['csrf_token' => $csrf, 'id' => $programmeId, 'semaine' => '99']);
     check('semaine 99 (hors programme) ignorée', $weeks() === '2', $weeks());
     httpRequest($jarA, "$base?page=etsi_programme_week", ['csrf_token' => $csrf, 'id' => $programmeId, 'semaine' => '2']);
     check('semaine 2 décochée', $weeks() === '', $weeks());
-    $suivis = fn(): int => (int) $value('SELECT COUNT(*) FROM etsi_coach_suivi WHERE programme_id = :p', ['p' => $programmeId]);
+    $suivis = fn(): int => (int) $value('SELECT COUNT(*) FROM etsi_suivi WHERE programme_id = :p', ['p' => $programmeId]);
     [$c, $body] = httpRequest($jarA, "$base?page=etsi_programme&id=$programmeId", ['csrf_token' => $csrf, 'poids' => '500', 'eau_l' => '', 'sommeil_h' => '', 'seances' => '', 'humeur' => '', 'note' => '']);
     check('suivi : poids hors limites refusé, rien d\'enregistré', $c === 200 && str_contains($body, 'alert-danger') && $suivis() === 0, "code $c");
     [$c, $body] = httpRequest($jarA, "$base?page=etsi_programme&id=$programmeId", ['csrf_token' => $csrf, 'poids' => '', 'eau_l' => '', 'sommeil_h' => '', 'seances' => '', 'humeur' => '', 'note' => '  ']);
     check('suivi vide : refusé avec le message prévu', $c === 200 && $flash($body, 'etsi_p_err_empty') && $suivis() === 0, "code $c");
     [$c] = httpRequest($jarA, "$base?page=etsi_programme&id=$programmeId", ['csrf_token' => $csrf, 'poids' => '68,2', 'eau_l' => '1.5', 'sommeil_h' => '7.5', 'seances' => '1', 'humeur' => '4', 'note' => '<b>Bonne</b> journée']);
-    $entry = $db->query('SELECT poids, eau_l, sommeil_h, seances, humeur, note FROM etsi_coach_suivi WHERE programme_id = ' . $programmeId)->fetch() ?: [];
+    $entry = $db->query('SELECT poids, eau_l, sommeil_h, seances, humeur, note FROM etsi_suivi WHERE programme_id = ' . $programmeId)->fetch() ?: [];
     check('suivi du jour enregistré (virgule acceptée, balises retirées de la note)', $c === 302 && $suivis() === 1
         && (float) $entry['poids'] === 68.2 && (int) $entry['humeur'] === 4 && $entry['note'] === 'Bonne journée', json_encode($entry, JSON_UNESCAPED_UNICODE));
     httpRequest($jarA, "$base?page=etsi_programme&id=$programmeId", ['csrf_token' => $csrf, 'poids' => '68', 'eau_l' => '2', 'sommeil_h' => '', 'seances' => '', 'humeur' => '', 'note' => '']);
-    check('suivi du jour corrigé (une seule journée par jour)', $suivis() === 1 && (float) $value('SELECT eau_l FROM etsi_coach_suivi WHERE programme_id = :p', ['p' => $programmeId]) === 2.0);
+    check('suivi du jour corrigé (une seule journée par jour)', $suivis() === 1 && (float) $value('SELECT eau_l FROM etsi_suivi WHERE programme_id = :p', ['p' => $programmeId]) === 2.0);
 
     // ================= Accès entre comptes =================
     echo "\n--- Programme d'un autre compte ---\n";
@@ -135,12 +134,12 @@ try {
     httpRequest($jarB, "$base?page=etsi_programme_week", ['csrf_token' => $csrfB, 'id' => $programmeId, 'semaine' => '3']);
     httpRequest($jarB, "$base?page=etsi_programme_delete", ['csrf_token' => $csrfB, 'id' => $programmeId]);
     check('compte B : ni suivi, ni étape, ni suppression sur le programme de A',
-        $suivis() === 1 && $weeks() === '' && (int) $value('SELECT COUNT(*) FROM etsi_coach_programme WHERE id = :id', ['id' => $programmeId]) === 1);
+        $suivis() === 1 && $weeks() === '' && (int) $value('SELECT COUNT(*) FROM etsi_programme WHERE id = :id', ['id' => $programmeId]) === 1);
     httpRequest($jarA, "$base?page=etsi_programme_delete", ['id' => $programmeId]);
-    check('suppression sans jeton CSRF : refusée', (int) $value('SELECT COUNT(*) FROM etsi_coach_programme WHERE id = :id', ['id' => $programmeId]) === 1);
+    check('suppression sans jeton CSRF : refusée', (int) $value('SELECT COUNT(*) FROM etsi_programme WHERE id = :id', ['id' => $programmeId]) === 1);
     [$c] = httpRequest($jarA, "$base?page=etsi_programme_delete", ['csrf_token' => $csrf, 'id' => $programmeId]);
     check('suppression par son propriétaire, suivi supprimé avec le programme', $c === 302
-        && (int) $value('SELECT COUNT(*) FROM etsi_coach_programme WHERE id = :id', ['id' => $programmeId]) === 0 && $suivis() === 0);
+        && (int) $value('SELECT COUNT(*) FROM etsi_programme WHERE id = :id', ['id' => $programmeId]) === 0 && $suivis() === 0);
 
     // ================= Préparation par Gemini (serveur simulé) =================
     if (is_file($envFile)) {
@@ -161,7 +160,7 @@ try {
         $id = $createdId($h);
         $requests = mockRequests($mock);
         check('Gemini demandé : programme créé', $c === 302 && $id > 0, "code $c");
-        check('programme de Gemini enregistré après vérification', $id > 0 && $value('SELECT modele FROM etsi_coach_programme WHERE id = :id', ['id' => $id]) === 'modele-a');
+        check('programme de Gemini enregistré après vérification', $id > 0 && $value('SELECT modele FROM etsi_programme WHERE id = :id', ['id' => $id]) === 'modele-a');
         $json = json_encode($requests[0]['body'] ?? [], JSON_UNESCAPED_UNICODE);
         check('une demande envoyée, sans le nom ni l\'e-mail du compte', count($requests) === 1 && !str_contains($json, $a['email']) && !str_contains($json, 'Test What-If'));
         [$c, $body] = httpRequest($jarA, "$base?page=etsi_programme&id=$id");
@@ -170,7 +169,7 @@ try {
         [$c, , $h] = httpRequest($jarA, "$base?page=etsi_programme_form", ['csrf_token' => $token($jarA), 'ai' => '1'] + $post);
         $id = $createdId($h);
         check('Gemini en erreur : programme des règles enregistré à la place', $c === 302 && $id > 0
-            && $value('SELECT modele FROM etsi_coach_programme WHERE id = :id', ['id' => $id]) === 'regles', "code $c");
+            && $value('SELECT modele FROM etsi_programme WHERE id = :id', ['id' => $id]) === 'regles', "code $c");
         [$c, $body] = httpRequest($jarA, "$base?page=etsi_programme&id=$id");
         check('page du programme : repli expliqué à l\'utilisateur', $c === 200 && $flash($body, 'etsi_f_ready_fallback'), "code $c");
         @unlink($envFile);
@@ -207,7 +206,7 @@ try {
 echo "\n--- Nettoyage et journaux ---\n";
 check('fichier .env temporaire supprimé', !$envCreated || !is_file($envFile));
 $left = (int) $value('SELECT COUNT(*) FROM utilisateur WHERE id IN (:a, :b, :c)', ['a' => $a['id'], 'b' => $b['id'], 'c' => $admin['id']])
-      + (int) $value('SELECT COUNT(*) FROM etsi_coach_programme WHERE user_id IN (:a, :b)', ['a' => $a['id'], 'b' => $b['id']]);
+      + (int) $value('SELECT COUNT(*) FROM etsi_programme WHERE user_id IN (:a, :b)', ['a' => $a['id'], 'b' => $b['id']]);
 check('comptes de test supprimés avec leurs programmes', $left === 0, "$left lignes restantes");
 $errors = newLogErrors($logs);
 check('journaux d\'Apache et de PHP : aucune nouvelle erreur', !$errors, implode("\n", $errors));

@@ -1,10 +1,10 @@
 <?php
 /**
  * What-If/backend/models/ProgrammeModel.php
- * Entité "programme bien-être" du Coach IA (table etsi_coach_programme) : le profil au moment
+ * Entité "programme bien-être" du Coach IA (table etsi_programme) : le profil au moment
  * de la génération, les estimations calculées en PHP (calories, macros, eau, sommeil) et le
  * programme rédigé par l'IA (repas, sport, sommeil, tabac, étapes hebdomadaires).
- * Un programme appartient à un compte et possède un journal de suivi (etsi_coach_suivi).
+ * Un programme appartient à un compte et possède un journal de suivi (etsi_suivi).
  */
 class ProgrammeModel
 {
@@ -48,11 +48,15 @@ class ProgrammeModel
     public function setCreatedAt(string $date): void { $this->createdAt = $date; }
     public function setSuivis(int $n): void { $this->suivis = $n; }
 
-    /** Semaine du programme en cours (1 = première), jamais au-delà de la durée */
-    public function getSemaineCourante(): int
+    /** Semaine du programme en cours (1 = première), jamais au-delà de la durée ; jours comptés à l'heure de Tunis */
+    public function getSemaineCourante(?string $today = null): int
     {
-        $start = strtotime(substr($this->createdAt, 0, 10)) ?: time();
-        return max(1, min($this->dureeSemaines, (int) floor((time() - $start) / (7 * 86400)) + 1));
+        $start = substr($this->createdAt, 0, 10);
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $start)) {
+            return 1;
+        }
+        $days = max(0, WhatIfClock::daysBetween($start, $today ?? WhatIfClock::today()));
+        return max(1, min($this->dureeSemaines, intdiv($days, 7) + 1));
     }
 
     /** Pourcentage de semaines cochées */

@@ -16,24 +16,6 @@
  *  - Quota du jour épuisé (offre gratuite) : le client du site (forServer) retient la paire modèle + clé jusqu'à
  *    la fin du délai donné par Google et ne l'essaie plus d'ici là ; seule une empreinte de la clé est écrite.
  */
-require_once __DIR__ . '/GeminiConfig.php';
-
-/**
- * Erreur de Gemini. Codes : not_configured, invalid_key, rate_limited, quota, unavailable, timeout, network,
- * blocked, bad_response, model_not_found, invalid_request, region.
- */
-final class GeminiException extends RuntimeException
-{
-    public function __construct(
-        public readonly string $codeName,
-        public readonly int $retryAfter = 0,
-        public readonly int $httpStatus = 0,
-        string $detail = ''
-    ) {
-        parent::__construct('gemini: ' . $codeName . ($detail !== '' ? ' (' . $detail . ')' : ''));
-    }
-}
-
 final class GeminiClient
 {
     private const API_VERSION = 'v1beta';
