@@ -631,6 +631,84 @@ class FamilyController extends Controller
         $this->redirect('admin_family', 'id=' . $familyId);
     }
 
+    /**
+     * Ajout (sans id) ou modification (?id=) d'une famille par l'administrateur.
+     * Ajout : nom + e-mail du compte patient qui en devient le gestionnaire.
+     * Modification : nom + gestionnaire choisi parmi les comptes membres (l'ancien devient aidant).
+     */
+    public function adminFamilyForm(): void
+    {
+        AuthController::requireRole('admin');
+        $familyId = (int) ($_GET['id'] ?? 0);
+        $family = $familyId > 0 ? $this->findFamily($familyId) : null;
+        if ($familyId > 0 && !$family) {
+            AuthController::setFlash('error', 'fam_err_not_found');
+            $this->redirect('admin_families');
+        }
+        $accounts = $family ? array_values(array_filter($this->membersOf($familyId), fn(MembreModel $m) => !$m->isDependent())) : [];
+        $manager = current(array_filter($accounts, fn(MembreModel $m) => $m->getRole() === 'manager')) ?: null;
+        $old = ['nom' => $family?->getNom() ?? '', 'email' => '', 'manager' => $manager ? (string) $manager->getId() : ''];
+        $errors = [];
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $old = ['nom' => trim((string) ($_POST['nom'] ?? '')), 'email' => trim((string) ($_POST['email'] ?? '')),
+                    'manager' => (string) ($_POST['manager'] ?? '')];
+            $result = $this->saveFamilyAsAdmin($family, $accounts, $old);
+            if (is_int($result)) {
+                AuthController::setFlash('success', $family ? 'fam_admin_msg_updated' : 'fam_admin_msg_created');
+                $this->redirect('admin_family', 'id=' . $result);
+            }
+            $errors = $result;
+        }
+        $heading = $family ? sprintf($this->t['fam_admin_edit_title'], $family->getNom()) : $this->t['fam_admin_add_title'];
+        $this->renderAdmin('family_form', [
+            'title'       => $heading . ' · LabTrack Admin',
+            'heading'     => $heading,
+            'currentPage' => 'admin_families',
+            'family'      => $family,
+            'accounts'    => $accounts,
+            'old'         => $old,
+            'errors'      => $errors,
+        ]);
+    }
+
+    /**
+     * Modification d'un membre par l'administrateur (?id=famille&member=).
+     * Compte : lien familial et rôle. Profil à charge : nom, lien familial et date de naissance.
+     */
+    public function adminMemberForm(): void
+    {
+        AuthController::requireRole('admin');
+        $familyId = (int) ($_GET['id'] ?? 0);
+        $family = $this->findFamily($familyId);
+        $member = $family ? $this->findMember($familyId, (int) ($_GET['member'] ?? 0)) : null;
+        if (!$family || !$member) {
+            AuthController::setFlash('error', 'fam_err_not_found');
+            $this->redirect($family ? 'admin_family' : 'admin_families', $family ? 'id=' . $familyId : '');
+        }
+        $old = ['nom' => $member->getNom(), 'relation' => $member->getRelation(), 'role' => $member->getRole(),
+                'date_naissance' => (string) $member->getDateNaissance()];
+        $errors = [];
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $old = ['nom' => trim((string) ($_POST['nom'] ?? '')), 'relation' => (string) ($_POST['relation'] ?? ''),
+                    'role' => (string) ($_POST['role'] ?? $member->getRole()), 'date_naissance' => trim((string) ($_POST['date_naissance'] ?? ''))];
+            $errors = $this->saveMemberAsAdmin($familyId, $member, $old);
+            if (!$errors) {
+                AuthController::setFlash('success', 'fam_admin_msg_member_updated');
+                $this->redirect('admin_family', 'id=' . $familyId);
+            }
+        }
+        $heading = sprintf($this->t['fam_admin_member_title'], $member->getNom());
+        $this->renderAdmin('family_member_form', [
+            'title'       => $heading . ' · LabTrack Admin',
+            'heading'     => $heading,
+            'currentPage' => 'admin_families',
+            'family'      => $family,
+            'member'      => $member,
+            'old'         => $old,
+            'errors'      => $errors,
+        ]);
+    }
+
     // ==============================================================
     // LOGIQUE MÉTIER
     // ==============================================================
@@ -657,6 +735,112 @@ class FamilyController extends Controller
         $stmt->execute(['f' => $familyId, 'u' => $userId]);
         $this->db->commit();
         return $familyId;
+    }
+
+    /**
+     * Backoffice : enregistre une famille. Règles : nom valide ; à l'ajout, le gestionnaire est un compte
+     * patient existant (jamais un administrateur) ; à la modification, il est choisi parmi les comptes membres.
+     * Retourne l'id de la famille ou les erreurs.
+     * @param MembreModel[] $accounts membres qui ont un compte (vide à l'ajout)
+     */
+    private function saveFamilyAsAdmin(?FamilleModel $family, array $accounts, array $data): int|array
+    {
+        if (!$this->checkCsrf()) {
+            return [$this->t['err_csrf']];
+        }
+        $errors = [];
+        if (!preg_match(self::FAMILLE_REGEX, $data['nom'])) {
+            $errors[] = $this->t['fam_err_name'];
+        }
+        $userId = 0;
+        if ($family) {
+            $ids = array_map(fn(MembreModel $m) => (string) $m->getId(), $accounts);
+            if (!in_array($data['manager'], $ids, true)) {
+                $errors[] = $this->t['fam_admin_err_manager'];
+            }
+        } elseif (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
+            $errors[] = $this->t['err_email'];
+        } else {
+            $stmt = $this->db->prepare('SELECT id, role FROM utilisateur WHERE email = :e LIMIT 1');
+            $stmt->execute(['e' => $data['email']]);
+            $user = $stmt->fetch();
+            if (!$user || $user['role'] !== 'patient') {
+                $errors[] = $this->t['fam_admin_err_account'];
+            } else {
+                $userId = (int) $user['id'];
+            }
+        }
+        if ($errors) {
+            return $errors;
+        }
+
+        $this->db->beginTransaction();
+        if ($family) {
+            $familyId = $family->getId();
+            $this->db->prepare('UPDATE famille SET nom = :n WHERE id = :id')->execute(['n' => $data['nom'], 'id' => $familyId]);
+            // Un seul gestionnaire : l'ancien devient aidant, le nouveau prend la main
+            $this->db->prepare("UPDATE famille_membre SET role = 'caregiver' WHERE famille_id = :f AND role = 'manager' AND id <> :m")
+                ->execute(['f' => $familyId, 'm' => (int) $data['manager']]);
+            $this->db->prepare("UPDATE famille_membre SET role = 'manager' WHERE famille_id = :f AND id = :m")
+                ->execute(['f' => $familyId, 'm' => (int) $data['manager']]);
+        } else {
+            $this->db->prepare('INSERT INTO famille (nom, created_by) VALUES (:n, :u)')->execute(['n' => $data['nom'], 'u' => $userId]);
+            $familyId = (int) $this->db->lastInsertId();
+            // Même départ qu'une famille créée par le patient : il partage tout par défaut (modifiable)
+            $this->db->prepare(
+                "INSERT INTO famille_membre (famille_id, user_id, relation, role, share_analyses, share_dossier, share_rappels, share_rdv)
+                 VALUES (:f, :u, 'autre', 'manager', 1, 1, 1, 1)"
+            )->execute(['f' => $familyId, 'u' => $userId]);
+        }
+        $this->db->commit();
+        return $familyId;
+    }
+
+    /**
+     * Backoffice : enregistre un membre. Règles : lien familial de la liste ; profil à charge : nom et date de
+     * naissance valides ; compte : rôle de la liste, et la famille garde toujours un gestionnaire
+     * (nommer un autre gestionnaire fait de l'ancien un aidant).
+     */
+    private function saveMemberAsAdmin(int $familyId, MembreModel $member, array $data): array
+    {
+        if (!$this->checkCsrf()) {
+            return [$this->t['err_csrf']];
+        }
+        $errors = [];
+        if (!in_array($data['relation'], self::RELATIONS, true)) {
+            $errors[] = $this->t['fam_err_relation'];
+        }
+        if ($member->isDependent()) {
+            if (!preg_match(self::NOM_REGEX, $data['nom'])) {
+                $errors[] = $this->t['err_nom'];
+            }
+            $date = DateTime::createFromFormat('!Y-m-d', $data['date_naissance']);
+            if (!$date || $date->format('Y-m-d') !== $data['date_naissance'] || $date > new DateTime('today') || $date < new DateTime('-120 years')) {
+                $errors[] = $this->t['fam_err_birth'];
+            }
+        } elseif (!in_array($data['role'], self::ROLES, true)) {
+            $errors[] = $this->t['fam_admin_err_role'];
+        } elseif ($member->getRole() === 'manager' && $data['role'] !== 'manager') {
+            $errors[] = $this->t['fam_admin_err_keep_manager'];
+        }
+        if ($errors) {
+            return $errors;
+        }
+
+        if ($member->isDependent()) {
+            $this->db->prepare(
+                'UPDATE famille_membre SET nom = :n, relation = :r, date_naissance = :d WHERE id = :id AND famille_id = :f AND user_id IS NULL'
+            )->execute(['n' => $data['nom'], 'r' => $data['relation'], 'd' => $data['date_naissance'], 'id' => $member->getId(), 'f' => $familyId]);
+            return [];
+        }
+        $this->db->beginTransaction();
+        if ($data['role'] === 'manager' && $member->getRole() !== 'manager') {
+            $this->db->prepare("UPDATE famille_membre SET role = 'caregiver' WHERE famille_id = :f AND role = 'manager'")->execute(['f' => $familyId]);
+        }
+        $this->db->prepare('UPDATE famille_membre SET relation = :r, role = :ro WHERE id = :id AND famille_id = :f')
+            ->execute(['r' => $data['relation'], 'ro' => $data['role'], 'id' => $member->getId(), 'f' => $familyId]);
+        $this->db->commit();
+        return [];
     }
 
     /**

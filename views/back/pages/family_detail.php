@@ -18,6 +18,7 @@ $roleStatus = ['manager' => 'status-warning', 'caregiver' => 'status-info', 'mem
         <p class="page-sub"><?= sprintf($t['fam_admin_detail_sub'], count($members), count($pending), $messageCount, e(substr($family->getCreatedAt(), 0, 10))) ?></p>
     </div>
     <div class="page-actions">
+        <a class="btn btn-primary" href="index.php?page=admin_family_form&amp;id=<?= $family->getId() ?>"><?= $t['btn_edit'] ?></a>
         <form method="POST" action="index.php?page=admin_family_delete" data-confirm="<?= e(sprintf($t['fam_admin_confirm_delete'], $family->getNom())) ?>">
             <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
             <input type="hidden" name="family_id" value="<?= $family->getId() ?>">
@@ -56,6 +57,8 @@ $roleStatus = ['manager' => 'status-warning', 'caregiver' => 'status-info', 'mem
                     <td data-label="<?= $t['role'] ?>"><span class="status <?= $roleStatus[$m->getRole()] ?? 'status-neutral' ?>"><?= $t['fam_role_' . $m->getRole()] ?></span></td>
                     <td data-label="<?= $t['fam_admin_joined'] ?>"><?= e(substr($m->getJoinedAt(), 0, 10)) ?></td>
                     <td class="cell-actions">
+                        <div class="lt-actions">
+                        <a class="btn btn-sm btn-outline-secondary" href="index.php?page=admin_family_member_form&amp;id=<?= $family->getId() ?>&amp;member=<?= $m->getId() ?>"><?= $t['btn_edit'] ?></a>
                         <?php if ($m->getRole() !== 'manager'): ?>
                             <form class="lt-inline-form" method="POST" action="index.php?page=admin_family_member_remove"
                                   data-confirm="<?= e(sprintf($t['fam_confirm_remove'], $m->getNom())) ?>">
@@ -64,7 +67,8 @@ $roleStatus = ['manager' => 'status-warning', 'caregiver' => 'status-info', 'mem
                                 <input type="hidden" name="member_id" value="<?= $m->getId() ?>">
                                 <button type="submit" class="btn btn-sm btn-outline-danger"><?= $t['fam_remove'] ?></button>
                             </form>
-                        <?php else: ?>—<?php endif; ?>
+                        <?php endif; ?>
+                        </div>
                     </td>
                 </tr>
             <?php endforeach; ?>

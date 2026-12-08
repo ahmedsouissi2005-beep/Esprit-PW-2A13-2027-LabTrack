@@ -17,6 +17,9 @@ $svg = fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" stroke="cu
         <h1 class="page-title"><?= $t['fam_admin_title'] ?></h1>
         <p class="page-sub"><?= $t['fam_admin_sub'] ?></p>
     </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" href="index.php?page=admin_family_form">+ <?= $t['fam_admin_add_title'] ?></a>
+    </div>
 </div>
 
 <section class="kpi-grid" aria-label="<?= e($t['fam_admin_title']) ?>">
@@ -83,6 +86,7 @@ $svg = fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" stroke="cu
                     <td class="cell-actions">
                         <div class="lt-actions">
                             <a class="btn btn-sm btn-outline-primary" href="index.php?page=admin_family&amp;id=<?= (int) $f['id'] ?>"><?= $t['fam_admin_view'] ?></a>
+                            <a class="btn btn-sm btn-outline-secondary" href="index.php?page=admin_family_form&amp;id=<?= (int) $f['id'] ?>"><?= $t['btn_edit'] ?></a>
                             <form class="lt-inline-form" method="POST" action="index.php?page=admin_family_delete"
                                   data-confirm="<?= e(sprintf($t['fam_admin_confirm_delete'], $f['nom'])) ?>">
                                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
