@@ -39,7 +39,7 @@ This project was developed as part of the **Web Technologies Project (Projet Web
 | 2 | Reminders & visits | Medicine reminders with doses ticked "taken / missed", appointments with email reminder, 30-day tracking, printable medication plan, **voice reminders** read aloud in Arabic, French or English (browser speech synthesis, no external service), for yourself and the family's dependent profiles, input controls, admin management and AI assistant (sentence or prescription to reminder) | ✅ Done |
 | 3 | Health news & alerts | Reliable articles (WHO, Ministry of Health) imported weekly for review, "Pour vous" articles from the patient's own record, favourites, alerts (campaigns, screening) with audience, AI "explain simply" ([details](docs/INFOS_ALERTES.md)) | ✅ Done |
 | 4 | Medical record | Essentials (blood group, allergies, diseases, emergency contact), health journal, test results with trend charts, consultation mode for the doctor ([details](docs/DOSSIER_MEDICAL.md)) | ✅ Done |
-| 5 | "What if…" program | Conversational assistant for "what if…" health questions (Google Gemini, called from the server only): possible consequences, risks and precautions in French, English or Arabic, conversation history and memory, emergency guidance, never a diagnosis; personalised wellness plan with daily tracking; admin dashboard and food catalogue ([details](What-If/README.md)) | 🚧 In progress |
+| 5 | "What if…" program | Conversational assistant for "what if…" health questions (Google Gemini, called from the server only): possible consequences, risks and precautions in French, English or Arabic, conversation history and memory, emergency guidance, never a diagnosis; personalised wellness plan with daily tracking; admin dashboard and food catalogue ([details](What-If/README.md)) | ✅ Done |
 | 6 | Family space | Invitation by private code, consent, roles, dependent profiles, family calendar, statistics, emergency card with QR code, messages ([details](docs/FAMILY_SPACE.md)) | ✅ Done |
 
 **User management module in detail**
@@ -197,6 +197,9 @@ Family space: `famille`, `famille_membre` (account or dependent profile, role, s
 | `family_card` | Family members | Emergency card of a member, print / PDF, QR code |
 | `urgence` | Everyone (with the QR code) | Public emergency card opened by the QR code (`&t=` random token) |
 | `admin_families` | Admin only | Families, members and statistics (no health data) |
+| `etsi` | Logged-in users | "What if…" assistant (Yassine): ask what happens if you change a habit or a treatment, in French, English or Arabic, by text or voice |
+| `etsi_programme`, `etsi_programme_form` | Logged-in users | Personal wellness programme: questionnaire, weekly plan, daily tracking, printable version |
+| `admin_etsi` | Admin only | "What if…" module: global figures only (no conversation shown) and the food catalogue (categories and foods) |
 
 **For the other team members (adding a module):**
 
