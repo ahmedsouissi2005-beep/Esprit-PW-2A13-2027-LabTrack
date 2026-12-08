@@ -22,3 +22,5 @@ storage/ai_keys.json
 
 # Bilans sanguins joints par les patients (données de santé) : jamais dans Git
 storage/bilans/
+# Réglages du module « Et si… » (clé Gemini)
+config/etsi.env

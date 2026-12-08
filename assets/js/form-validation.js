@@ -30,7 +30,7 @@
   var LABEL_RE = /^[\p{L}\p{N}][\p{L}\p{N}\s'’().,+\/%:-]{1,149}$/u;
   var TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
   var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-  // Programme "Et si…" (What-If/) : nombres entiers ou à une décimale compris entre data-min et data-max
+  // Programme "Et si…" : nombres entiers ou à une décimale compris entre data-min et data-max
   // (mêmes règles que ProgrammeController : formulaire du programme et suivi, et CoachAdminController)
   var INT_RE = /^\d{1,4}$/;
   var DECIMAL_RE = /^\d{1,4}([.,]\d)?$/;
