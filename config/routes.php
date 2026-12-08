@@ -106,6 +106,8 @@ return [
     'admin_family'        => ['FamilyController', 'adminFamily'],     // membres d'une famille (sans données de santé)
     'admin_family_delete' => ['FamilyController', 'adminDeleteFamily'],
     'admin_family_member_remove' => ['FamilyController', 'adminRemoveMember'],
+    'admin_family_form'   => ['FamilyController', 'adminFamilyForm'],  // famille : ajout (sans id) / modification (?id=)
+    'admin_family_member_form' => ['FamilyController', 'adminMemberForm'], // membre : modification (?id=&member=)
 
     // ===== Module 5 « Et si… » (Yassine) =====
     // ----- Frontoffice : assistant What-If (Google Gemini) -----
