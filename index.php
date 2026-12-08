@@ -68,6 +68,7 @@ require_once __DIR__ . '/controllers/AdminDossierController.php';
 require_once __DIR__ . '/controllers/AnalyseController.php';
 require_once __DIR__ . '/controllers/InfoController.php';           // module Infos et alertes santé (Fadi)
 require_once __DIR__ . '/controllers/AdminInfoController.php';        // Infos et alertes santé : administration (Fadi)
+require_once __DIR__ . '/What-If/bootstrap.php';                     // module 5 « Et si… » (Yassine) : tout est dans What-If/
 
 // Base créée avec une ancienne version de database.sql : répare la table utilisateur
 // (avant toute requête qui l'utilise). Vérifié une fois par session.

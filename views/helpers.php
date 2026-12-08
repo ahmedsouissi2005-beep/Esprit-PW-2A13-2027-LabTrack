@@ -103,6 +103,7 @@ function validationAttrs(array $t): string
         'date'       => 'rap_err_date',
         'after'      => 'rap_err_end',
         'count'      => 'rap_err_count',
+        'range'      => 'etsi_err_js_range',   // Et si… (What-If/) : nombre entre data-min et data-max (règle "number")
     ];
     $html = 'novalidate data-validate';
     foreach ($messages as $name => $key) {

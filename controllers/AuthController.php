@@ -166,7 +166,9 @@ class AuthController extends Controller
             'family', 'family_view', 'family_member', 'family_card', 'urgence', 'rappels', 'rappel_form', 'rdv_form', 'rappels_print',
             'dossier', 'dossier_edit', 'dossier_entry', 'admin_dossiers',
             'analyses', 'scan_bilan', 'analyse_bilan', 'analyse_compare', 'admin_analyses',
-            'infos', 'info_favorites', 'info_alerts', 'admin_articles', 'admin_alerts'];
+            'infos', 'info_favorites', 'info_alerts', 'admin_articles', 'admin_alerts',
+            'etsi', 'etsi_programme', 'etsi_programme_form', 'etsi_programme_print',   // module « Et si… »
+            'admin_etsi', 'admin_etsi_categorie', 'admin_etsi_aliment'];
         $back = in_array($_POST['back'] ?? '', $allowedBack, true) ? $_POST['back'] : 'home';
         // Paramètres de la page d'origine (famille, onglet, membre, mois...) : chacun revérifié
         parse_str((string) ($_POST['back_query'] ?? ''), $query);
@@ -206,14 +208,16 @@ class AuthController extends Controller
 
     /**
      * Textes d'une langue : fichier commun config/lang/<langue>.php, plus les fichiers
-     * propres à chaque module, config/lang/<module>/<langue>.php (ex : family/fr.php).
+     * propres à chaque module, config/lang/<module>/<langue>.php (ex : family/fr.php),
+     * ou <Module>/config/lang/<langue>.php pour un module rangé dans son propre dossier (What-If/).
      * Chaque membre du groupe ajoute ses textes dans son propre fichier : pas de conflit Git.
      */
     public static function translationsFor(string $lang): array
     {
         $lang = in_array($lang, self::LANGUES, true) ? $lang : 'fr';
         $t = require __DIR__ . '/../config/lang/' . $lang . '.php';
-        foreach (glob(__DIR__ . '/../config/lang/*/' . $lang . '.php') ?: [] as $file) {
+        $files = array_merge(glob(__DIR__ . '/../config/lang/*/' . $lang . '.php') ?: [], glob(__DIR__ . '/../*/config/lang/' . $lang . '.php') ?: []);
+        foreach ($files as $file) {
             $t += (array) require $file;
         }
         return $t;

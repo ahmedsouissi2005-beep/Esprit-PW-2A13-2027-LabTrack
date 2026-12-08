@@ -30,6 +30,10 @@
   var LABEL_RE = /^[\p{L}\p{N}][\p{L}\p{N}\s'’().,+\/%:-]{1,149}$/u;
   var TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
   var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  // Programme "Et si…" (What-If/) : nombres entiers ou à une décimale compris entre data-min et data-max
+  // (mêmes règles que ProgrammeController : formulaire du programme et suivi, et CoachAdminController)
+  var INT_RE = /^\d{1,4}$/;
+  var DECIMAL_RE = /^\d{1,4}([.,]\d)?$/;
 
   function isRealDate(value) {
     if (!DATE_RE.test(value)) { return false; }
@@ -101,6 +105,15 @@
         var minLength = field.hasAttribute('minlength') ? Number(field.getAttribute('minlength')) : 0;
         var maxLength = field.hasAttribute('maxlength') ? Number(field.getAttribute('maxlength')) : Infinity;
         if (value.length < minLength || value.length > maxLength) { return msg('length'); }
+        break;
+      case 'number':
+        var numMin = parseFloat(field.getAttribute('data-min'));
+        var numMax = parseFloat(field.getAttribute('data-max'));
+        var numRe = field.hasAttribute('data-decimal') ? DECIMAL_RE : INT_RE;
+        var num = parseFloat(value.replace(',', '.'));
+        if (!numRe.test(value) || num < numMin || num > numMax) {
+          return msg('range').replace('%min', String(numMin)).replace('%max', String(numMax));
+        }
         break;
       case 'count':
         // nombre entier entre les attributs min et max du champ (stock, unités par prise si renseignées)

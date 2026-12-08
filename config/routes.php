@@ -106,4 +106,6 @@ return [
     'admin_family'        => ['FamilyController', 'adminFamily'],     // membres d'une famille (sans données de santé)
     'admin_family_delete' => ['FamilyController', 'adminDeleteFamily'],
     'admin_family_member_remove' => ['FamilyController', 'adminRemoveMember'],
-];
+]
+// Module 5 « Et si… » (Yassine) : ses routes sont rangées avec le module, dans What-If/config/routes.php
++ require __DIR__ . '/../What-If/config/routes.php';

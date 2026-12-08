@@ -1,0 +1,2 @@
+# Tests du module : lancés en ligne de commande seulement, jamais servis par Apache
+Require all denied
