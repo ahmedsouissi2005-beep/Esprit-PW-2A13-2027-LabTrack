@@ -51,7 +51,7 @@ quelques lignes de branchement (voir [Fichiers communs modifiés](#6-fichiers-co
 | Accord préalable | Avant le premier message, l'utilisateur accepte l'envoi de ses messages à Google Gemini, et de sa voix s'il utilise le micro (informations sur l'offre gratuite, aucune donnée d'identité, service réservé aux 18 ans et plus). Il peut retirer son accord à tout moment. Le texte de l'accord est versionné : l'ajout de la dictée en a fait la version 2, que les utilisateurs ayant accepté la version 1 acceptent à nouveau. |
 
 > **Langues de la dictée.** Google ne publie pas la liste des langues que Gemini reconnaît à l'oral : l'arabe n'y est
-> pas nommé, le dialecte tunisien non plus. Lors des essais avec la vraie clé (rapport des tests, § 11 et § 12), le
+> pas nommé, le dialecte tunisien non plus. Lors des essais avec la vraie clé, le
 > français, l'anglais et l'arabe standard ont été transcrits fidèlement, sans traduction. Le dialecte tunisien a
 > demandé deux règles de plus dans les consignes : sans elles, Gemini l'écrivait en lettres latines quand la voix était
 > faible, et traduisait en français, trois fois sur quatre, la fin tunisienne d'une phrase commencée en français. Avec
@@ -86,7 +86,7 @@ quelques lignes de branchement (voir [Fichiers communs modifiés](#6-fichiers-co
 ### Prérequis
 
 - XAMPP avec PHP 8.1 ou plus récent (testé avec PHP 8.2) et l'extension **curl** (activée par défaut dans XAMPP).
-- MySQL ou MariaDB avec la base `labtrack` du projet. Les tables du module sont créées au premier passage.
+- MySQL ou MariaDB avec la base `labtrack` du projet. Les tables du module sont créées et mises à jour par ses migrations (voir [Base de données](#7-base-de-données)).
 - Apache avec les fichiers `.htaccess` autorisés (réglage par défaut de XAMPP).
 - Aucune bibliothèque à installer : pas de Composer, pas de SDK. Le module appelle l'API REST de Gemini avec curl.
 
@@ -250,20 +250,19 @@ préparées, gabarits Novena (frontoffice) et backoffice de l'équipe, textes da
 
 | Dossier ou fichier | Contenu |
 |---|---|
-| `bootstrap.php` | Définit `WHATIF_PATH` et `LABTRACK_PATH`, charge les contrôleurs du module (appelé par `index.php`). |
+| `bootstrap.php` | Définit `WHATIF_PATH` et `LABTRACK_PATH` et charge automatiquement les classes du module (appelé par `index.php`). |
 | `.env.example` | Modèle de configuration de Gemini, sans clé. |
 | `.htaccess` | Seuls les fichiers de `assets/` sont servis directement. |
 | `backend/controllers/` | `AssistantController` (page et API de l'assistant), `ProgrammeController` (formulaire, programme, suivi), `CoachAdminController` (backoffice), `WhatIfController` (affichage des pages du module). |
-| `backend/services/` | `GeminiConfig`, `GeminiClient`, `AssistantPrompt`, `ConversationService`, `ProgrammeGenerator`, `MedicalContext`. |
+| `backend/services/` | `GeminiConfig`, `GeminiClient`, `GeminiException`, `AssistantPrompt`, `AssistantException`, `ConversationService`, `ProgrammeGenerator`, `MedicalContext`, `WhatIfClock` (date et heure de la Tunisie), `WhatIfMigrator` et `WhatIfSchema` (migrations). |
 | `backend/models/` | Entités (`ConversationModel`, `MessageModel`, `ProgrammeModel`, `SuiviModel`, `CategorieModel`, `AlimentModel`), calculs (`CoachCalculator`) et programme des règles (`CoachRuleGenerator`). |
 | `pages/front/` | `etsi_assistant.php` (assistant), `etsi_programme_form.php`, `etsi_programme_page.php`, `etsi_programme.php`, `etsi_suivi.php`, `etsi_programme_print.php`. |
 | `pages/back/` | `etsi_admin.php` (tableau de bord et catalogue), `etsi_categorie_form.php`, `etsi_aliment_form.php`. |
 | `components/module_nav.php` | Onglets « Assistant What-If » / « Mon programme ». |
 | `assets/` | `css/what-if.css`, `css/what-if-admin.css`, `js/etsi-lang-gate.js` (écran et menu de langue), `js/etsi-assistant.js`, `js/etsi-voice.js` (dictée), `js/etsi-programme-form.js`, `js/etsi-programme.js`, `js/etsi-parties.js`. |
-| `config/` | `routes.php`, `coach_questions.php` (questions du formulaire), `coach_aliments.php` (catalogue de départ), `coach_exercices.php`, `lang/` (textes fr, en, ar). |
-| `database/schema.sql` | Tables du module (référence ; elles sont aussi créées automatiquement). |
+| `config/` | `routes.php`, `coach_questions.php` (questions du formulaire), `coach_exercices.php`, `lang/` (textes fr, en, ar). |
+| `database/` | `migrations/` (changements de structure numérotés), `seeds/catalogue_depart.php` (catalogue d'aliments de départ), `migrate.php` (migrations en ligne de commande). |
 | `tests/` | Tests automatiques et serveur Gemini simulé (fermé à Apache). |
-| `docs/` | Rapport des modifications et rapport des tests. |
 
 ---
 
@@ -290,15 +289,33 @@ préparées, gabarits Novena (frontoffice) et backoffice de l'équipe, textes da
 | `etsi_ia_message` | Messages (question ou réponse, suggestions et modèle de la réponse) | `conversation_id` → `etsi_ia_conversation`, CASCADE |
 | `etsi_ia_appel` | Journal des appels à Gemini (type `assistant`, `programme` ou `voix` pour la dictée) : statut, modèle, durée, jetons ; jamais de texte ni d'audio | `user_id` → `utilisateur`, CASCADE |
 | `etsi_ia_accord` | Accord de l'utilisateur et version du texte accepté (version 2 depuis la dictée) | `user_id` → `utilisateur`, CASCADE |
-| `etsi_coach_programme` | Programmes : réponses, estimations, contenu, modèle (Gemini ou règles), semaines faites | `user_id` → `utilisateur`, CASCADE |
-| `etsi_coach_suivi` | Suivi quotidien (une journée par jour et par programme) | `programme_id` → `etsi_coach_programme`, CASCADE |
-| `etsi_coach_categorie` | Catégories du catalogue d'aliments | — |
-| `etsi_coach_aliment` | Aliments du catalogue (valeurs pour 100 g, portion, allergènes, actif) | `categorie_id` → `etsi_coach_categorie`, RESTRICT (une catégorie qui contient des aliments n'est pas supprimée) |
+| `etsi_programme` | Programmes : réponses, estimations, contenu, modèle (Gemini ou règles), semaines faites | `user_id` → `utilisateur`, CASCADE |
+| `etsi_suivi` | Suivi quotidien (une journée par jour et par programme) | `programme_id` → `etsi_programme`, CASCADE |
+| `etsi_categorie` | Catégories du catalogue d'aliments | — |
+| `etsi_aliment` | Aliments du catalogue (valeurs pour 100 g, portion, allergènes, actif) | `categorie_id` → `etsi_categorie`, RESTRICT (une catégorie qui contient des aliments n'est pas supprimée) |
 
-Les tables sont créées au premier passage (`ConversationService::ensureTables`, `ProgrammeController::ensureTables`),
-et le catalogue de départ est inséré depuis `config/coach_aliments.php`. `database/schema.sql` peut aussi être exécuté
-dans phpMyAdmin, après le `database.sql` commun. Une base créée avant la dictée est mise à jour au premier passage :
-le type `voix` est ajouté à `etsi_ia_appel.type` (`ALTER TABLE … MODIFY type ENUM('assistant','programme','voix')`).
+| `etsi_migration` | Migrations déjà appliquées (nom du fichier et date d'application) | — |
+
+**Migrations.** La structure des tables est décrite par les fichiers numérotés de `database/migrations/`, appliqués
+une seule fois et dans l'ordre (`WhatIfMigrator`), puis notés dans `etsi_migration` :
+
+| Fichier | Rôle |
+|---|---|
+| `001_tables_initiales.sql` | Création des tables du module. |
+| `002_mise_a_niveau.php` | Mise au format actuel d'une base créée par une ancienne version du module (rôle des catégories, type `voix`). |
+| `003_noms_des_tables.php` | Tables du programme renommées sans le préfixe `coach` (données conservées). |
+| `004_catalogue_depart.php` | Catalogue d'aliments de départ (`database/seeds/catalogue_depart.php`), inséré seulement si le catalogue est vide. |
+
+Il n'y a rien à exécuter dans phpMyAdmin : après le `database.sql` commun, les migrations en attente sont appliquées
+au premier passage sur le module. Elles peuvent aussi être lancées (ou seulement vérifiées) à l'avance :
+
+```powershell
+C:\xampp\php\php.exe What-If\database\migrate.php --status
+C:\xampp\php\php.exe What-If\database\migrate.php
+```
+
+Un changement de structure s'ajoute toujours dans un nouveau fichier (`005_….sql` ou `005_….php`), jamais en
+modifiant une migration déjà publiée.
 
 ---
 
@@ -339,6 +356,8 @@ Sans l'adresse, seuls les tests sans Apache sont lancés.
 | Test | Ce qui est vérifié | Besoin |
 |---|---|---|
 | `texts_test.php` | Textes des 3 langues : clés utilisées, mêmes clés et marqueurs, clés construites par le code, textes du JavaScript (`etsi-assistant.js`, `etsi-voice.js`) | — |
+| `clock_test.php` | Date et heure de la Tunisie quel que soit le fuseau de PHP, cas autour de minuit et en été | — |
+| `migration_test.php` | Migrations dans des bases temporaires : découpage SQL, ordre, reprise après échec, base neuve, mise à niveau d'une ancienne base, deuxième passage sans effet | MySQL |
 | `gemini_client_test.php` | Réglages, forme de la demande, chaque cas d'erreur de l'API (limites, quota retenu jusqu'à la reprise, clés, modèle saturé et modèles de secours, réflexion, blocage, réponse illisible, région, délai) | — |
 | `assistant_service_test.php` | Accord, validation, mémoire et historique envoyés, aucune identité, séparation entre comptes, erreurs sans enregistrement, limites par compte, urgence, nettoyage et mise en forme des réponses, réponse dans la langue choisie (même pour un message dans une autre langue, et après un changement de langue en cours de conversation), dictée (lecture de l'en-tête WAV, refus avant Gemini, audio envoyé, consignes de transcription, texte et langue reçus, silence, limites de la dictée séparées de celles des messages), suppression, statistiques | MySQL |
 | `programme_generator_test.php` | Programme des règles, programme de Gemini vérifié, seconde chance, repli sur les règles, limite du jour, aliments à éviter | MySQL |
@@ -349,8 +368,17 @@ Sans l'adresse, seuls les tests sans Apache sont lancés.
 - Les tests HTTP avec le serveur simulé créent un `What-If/.env` temporaire **seulement s'il n'existe pas**, et le
   suppriment à la fin. Si vous avez déjà un `What-If/.env`, ces parties sont sautées pour ne pas toucher à vos réglages.
 - Le serveur simulé ne reconnaît aucune parole : pour une dictée, il indique seulement la durée du WAV reçu. La
-  reconnaissance d'une vraie voix a donc été essayée à part, avec la vraie clé (voir le rapport des tests).
-- Résultats détaillés : [`docs/RAPPORT_TESTS.md`](docs/RAPPORT_TESTS.md).
+  reconnaissance d'une vraie voix a donc été essayée à part, avec la vraie clé.
+
+### Points encore à vérifier à la main
+
+| Point | Pourquoi | Comment |
+|---|---|---|
+| Dictée avec un vrai micro et de vraies voix (dialecte tunisien, accents, bruit) | Essais faits avec des voix de synthèse et un micro simulé | Faire dicter des phrases (dont des phrases mélangées tunisien et français) par plusieurs personnes et relire les textes |
+| Firefox, Safari et vrais téléphones | Contrôles faits avec Chrome et une émulation de téléphone | Ouvrir l'assistant, dicter et remplir le programme sur ces navigateurs |
+| Cas du micro provoqués dans le navigateur (absent, déjà utilisé, hors connexion, arrêt à 60 s, touche Échap) | Messages vérifiés dans les 3 langues, limite de 60 s vérifiée côté serveur | Provoquer chaque cas une fois |
+| Tous les modèles Gemini épuisés en même temps | Vérifié avec le serveur simulé seulement | Observer le message affiché si cela arrive |
+| Impression réelle du programme | Version imprimable vérifiée par HTTP | Imprimer ou enregistrer en PDF depuis le navigateur |
 
 ---
 
