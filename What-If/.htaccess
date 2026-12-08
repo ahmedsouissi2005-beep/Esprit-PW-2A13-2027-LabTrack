@@ -1,7 +1,0 @@
-# What-If/.htaccess
-# Seuls les fichiers de What-If/assets (CSS, JavaScript) sont servis directement : les pages passent par
-# index.php. Le fichier de configuration .env, les fichiers cachés, le code PHP, le SQL et la documentation
-# ne sont jamais servis par Apache.
-<FilesMatch "^\.|\.(php|sql|md)$">
-    Require all denied
-</FilesMatch>

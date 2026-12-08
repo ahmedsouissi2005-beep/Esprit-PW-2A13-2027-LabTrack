@@ -1,3 +1,15 @@
-# Les fichiers du module What-If gardent des fins de ligne Unix (LF), quel que soit le poste :
-# certains textes du module (consignes de l'assistant, migrations) sont comparés ligne par ligne.
-What-If/** text=auto eol=lf
+# Fichiers du module « Et si… » : fins de ligne Unix (LF) sur tous les postes,
+# car certains textes (consignes de l'assistant, migrations) sont comparés ligne par ligne.
+controllers/Assistant*.php text=auto eol=lf
+controllers/Conversation*.php text=auto eol=lf
+controllers/Gemini*.php text=auto eol=lf
+controllers/MedicalContext.php text=auto eol=lf
+controllers/Programme*.php text=auto eol=lf
+controllers/WhatIf*.php text=auto eol=lf
+controllers/CoachAdminController.php text=auto eol=lf
+models/Coach*.php text=auto eol=lf
+views/front/etsi/** text=auto eol=lf
+config/lang/etsi/** text=auto eol=lf
+config/coach_*.php text=auto eol=lf
+database/** text=auto eol=lf
+tests/etsi/** text=auto eol=lf

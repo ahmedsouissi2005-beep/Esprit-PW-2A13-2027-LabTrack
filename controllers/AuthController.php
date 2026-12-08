@@ -208,16 +208,14 @@ class AuthController extends Controller
 
     /**
      * Textes d'une langue : fichier commun config/lang/<langue>.php, plus les fichiers
-     * propres à chaque module, config/lang/<module>/<langue>.php (ex : family/fr.php),
-     * ou <Module>/config/lang/<langue>.php pour un module rangé dans son propre dossier (What-If/).
+     * propres à chaque module, config/lang/<module>/<langue>.php (ex : family/fr.php).
      * Chaque membre du groupe ajoute ses textes dans son propre fichier : pas de conflit Git.
      */
     public static function translationsFor(string $lang): array
     {
         $lang = in_array($lang, self::LANGUES, true) ? $lang : 'fr';
         $t = require __DIR__ . '/../config/lang/' . $lang . '.php';
-        $files = array_merge(glob(__DIR__ . '/../config/lang/*/' . $lang . '.php') ?: [], glob(__DIR__ . '/../*/config/lang/' . $lang . '.php') ?: []);
-        foreach ($files as $file) {
+        foreach (glob(__DIR__ . '/../config/lang/*/' . $lang . '.php') ?: [] as $file) {
             $t += (array) require $file;
         }
         return $t;

@@ -1,0 +1,4 @@
+# Fichier de réglages du module « Et si… » (clé Gemini) : jamais servi par Apache
+<FilesMatch "\.env">
+    Require all denied
+</FilesMatch>
