@@ -129,7 +129,7 @@ Copy-Item config\etsi.env.example config\etsi.env
 | Réglage | Valeur par défaut | Rôle |
 |---|---|---|
 | `GEMINI_MODEL` | `gemini-flash-latest` | Modèle principal (alias du dernier modèle Flash de l'offre gratuite). |
-| `GEMINI_FALLBACK_MODELS` | `gemini-flash-lite-latest` | Modèles de secours, séparés par des virgules, essayés si le premier est saturé, épuisé ou introuvable. |
+| `GEMINI_FALLBACK_MODELS` | `gemini-flash-lite-latest` | Modèles de secours, séparés par des virgules, essayés si le premier est saturé, épuisé ou introuvable. Pour la dictée, ils passent en premier (plus rapides), avec une réflexion minimale ; le modèle principal ne sert qu'en dernier recours. |
 | `GEMINI_THINKING_LEVEL` | `low` | Réflexion avant de répondre : `minimal`, `low`, `medium`, `high`, ou `off` (aucun réglage envoyé). |
 | `GEMINI_TIMEOUT` | `45` | Délai maximal d'un essai, en secondes (entre 5 et 300). |
 | `GEMINI_MAX_OUTPUT_TOKENS` | `8192` | Longueur maximale d'une réponse de l'assistant (entre 512 et 65 536). |
