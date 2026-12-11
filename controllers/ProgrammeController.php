@@ -92,6 +92,7 @@ class ProgrammeController extends WhatIfController
             'old'         => $old,
             'errors'      => $errors,
             'flash'       => AuthController::pullFlash(),
+            'journal'     => $this->journalOf($this->me()),
         ]);
     }
 
@@ -101,6 +102,12 @@ class ProgrammeController extends WhatIfController
         AuthController::requireAuth();
         [$values, $medical] = $this->prefill($this->me());
         $prefilled = array_keys($values);
+        // ?from= : nouveau programme à partir d'un précédent (réponses reprises, dernier poids du suivi)
+        $from = $_SERVER['REQUEST_METHOD'] !== 'POST' && (int) ($_GET['from'] ?? 0) > 0
+            ? $this->previousAnswers((int) $_GET['from'], $this->me()) : null;
+        if ($from) {
+            $values += $from['values'];   // le dossier médical, plus récent, garde la priorité
+        }
         $values += ['duree' => '8', 'ai' => '1'];
         $errors = [];
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -123,6 +130,7 @@ class ProgrammeController extends WhatIfController
             'errors'      => $errors,
             'prefilled'   => $prefilled,
             'medical'     => $medical,
+            'from'        => $from,
             'aiReady'     => $this->gemini->isConfigured(),
         ]);
     }
@@ -149,6 +157,11 @@ class ProgrammeController extends WhatIfController
     public function weekToggle(): void
     {
         $programme = $this->postProgramme();
+        if ($programme->isTermine()) {
+            // Programme terminé : il reste dans le journal tel quel, ses étapes ne se modifient plus
+            AuthController::setFlash('error', 'etsi_p_err_programme_ended');
+            $this->redirect('etsi_programme', 'id=' . $programme->getId() . '#semaines');
+        }
         $week = (int) ($_POST['semaine'] ?? 0);
         if ($week >= 1 && $week <= $programme->getDureeSemaines()) {
             $weeks = $programme->getSemainesFaites();
@@ -349,24 +362,68 @@ class ProgrammeController extends WhatIfController
         }
         $lists = ['allergies' => $medical['allergies'], 'maladies' => $medical['chroniques'], 'medicaments' => MedicalContext::medicamentsText($medical)];
         foreach ($lists as $key => $text) {
-            if (trim($text) === '') {
-                continue;
+            if (trim($text) !== '') {
+                $values += $this->listValues($key, $text);
             }
-            $checked = [];
-            $rest = [];
-            foreach (preg_split('/[,;\n]+/u', $text) as $item) {
-                $item = trim($item);
-                $option = $item !== '' ? $this->optionFor($key, $item) : null;
-                if ($option !== null) {
-                    $checked[] = $option;
-                } elseif ($item !== '') {
-                    $rest[] = $item;
-                }
-            }
-            $values[$key] = array_values(array_unique($checked));
-            $values[$key . '_autre'] = mb_substr(implode(', ', $rest), 0, self::TEXT_MAX);
         }
         return [$values, $medical];
+    }
+
+    /**
+     * Liste (allergies, équipement...) écrite en texte -> cases à cocher + champ « autre » du formulaire.
+     * @return array<string, mixed> [$key => options cochées, $key_autre => le reste]
+     */
+    private function listValues(string $key, string $text): array
+    {
+        $checked = [];
+        $rest = [];
+        foreach (preg_split('/[,;\n]+/u', $text) as $item) {
+            $item = trim($item);
+            $option = $item !== '' ? $this->optionFor($key, $item) : null;
+            if ($option !== null) {
+                $checked[] = $option;
+            } elseif ($item !== '') {
+                $rest[] = $item;
+            }
+        }
+        return [$key => array_values(array_unique($checked)), $key . '_autre' => mb_substr(implode(', ', $rest), 0, self::TEXT_MAX)];
+    }
+
+    /**
+     * Réponses d'un programme précédent du compte, pour en préparer un nouveau sans tout ressaisir :
+     * mêmes réponses et même durée, poids remplacé par la dernière pesée du suivi (s'il y en a une).
+     * @return array{values: array, date: string, poids: ?float}|null null si le programme n'est pas à ce compte
+     */
+    private function previousAnswers(int $programmeId, int $userId): ?array
+    {
+        $programme = $this->findProgramme($programmeId, $userId);
+        if (!$programme) {
+            return null;
+        }
+        $values = ['duree' => (string) $programme->getDureeSemaines()];
+        foreach ($programme->getProfil() as $key => $answer) {
+            $def = $this->questions[$key] ?? null;
+            if ($def === null || !is_scalar($answer)) {
+                continue;
+            }
+            if ($def['type'] === 'text') {
+                // Réponse vide : l'utilisateur avait coché « aucun »
+                $values += trim((string) $answer) === '' ? [$key => ['none'], $key . '_autre' => ''] : $this->listValues($key, (string) $answer);
+            } else {
+                $values[$key] = (string) $answer;
+            }
+        }
+        $poids = null;
+        foreach (array_reverse($this->suivisOf($programme->getId())) as $s) {
+            if ($s->getPoids() !== null) {
+                $poids = $s->getPoids();
+                break;
+            }
+        }
+        if ($poids !== null) {
+            $values['poids'] = rtrim(rtrim(number_format($poids, 1, '.', ''), '0'), '.');
+        }
+        return ['values' => $values, 'date' => substr($programme->getCreatedAt(), 0, 10), 'poids' => $poids];
     }
 
     /** Case d'une liste qui correspond à un mot du dossier (mot enregistré ou libellé traduit), ou null */
@@ -427,6 +484,37 @@ class ProgrammeController extends WhatIfController
         );
         $stmt->execute(['u' => $userId]);
         return array_map([ProgrammeModel::class, 'fromArray'], $stmt->fetchAll());
+    }
+
+    /**
+     * Journal des programmes terminés du compte, du plus récent au plus ancien, avec le bilan de chacun :
+     * jours suivis, séances notées, premier et dernier poids du suivi.
+     * @return array<int, array{programme: ProgrammeModel, jours: int, seances: int, poids_debut: ?float, poids_fin: ?float}>
+     */
+    private function journalOf(int $userId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT p.*, COUNT(s.id) AS suivis, COALESCE(SUM(s.seances), 0) AS nb_seances,
+                    (SELECT f.poids FROM etsi_suivi f WHERE f.programme_id = p.id AND f.poids IS NOT NULL ORDER BY f.date_suivi LIMIT 1) AS poids_debut,
+                    (SELECT l.poids FROM etsi_suivi l WHERE l.programme_id = p.id AND l.poids IS NOT NULL ORDER BY l.date_suivi DESC LIMIT 1) AS poids_fin
+             FROM etsi_programme p LEFT JOIN etsi_suivi s ON s.programme_id = p.id
+             WHERE p.user_id = :u GROUP BY p.id ORDER BY p.id DESC'
+        );
+        $stmt->execute(['u' => $userId]);
+        $journal = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $programme = ProgrammeModel::fromArray($row);
+            if ($programme->isTermine()) {
+                $journal[] = [
+                    'programme'   => $programme,
+                    'jours'       => (int) $row['suivis'],
+                    'seances'     => (int) $row['nb_seances'],
+                    'poids_debut' => $row['poids_debut'] !== null ? (float) $row['poids_debut'] : null,
+                    'poids_fin'   => $row['poids_fin'] !== null ? (float) $row['poids_fin'] : null,
+                ];
+            }
+        }
+        return $journal;
     }
 
     private function findProgramme(int $id, int $userId): ?ProgrammeModel

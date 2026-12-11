@@ -121,6 +121,30 @@ try {
     httpRequest($jarA, "$base?page=etsi_programme&id=$programmeId", ['csrf_token' => $csrf, 'poids' => '68', 'eau_l' => '2', 'sommeil_h' => '', 'seances' => '', 'humeur' => '', 'note' => '']);
     check('suivi du jour corrigé (une seule journée par jour)', $suivis() === 1 && (float) $value('SELECT eau_l FROM etsi_suivi WHERE programme_id = :p', ['p' => $programmeId]) === 2.0);
 
+    // ================= Programme terminé : journal et nouveau programme =================
+    echo "\n--- Programme terminé : journal et nouveau programme ---\n";
+    $createdAt = (string) $value('SELECT created_at FROM etsi_programme WHERE id = :id', ['id' => $programmeId]);
+    $db->prepare('UPDATE etsi_programme SET created_at = :d WHERE id = :id')   // 6 semaines commencées il y a 60 jours : terminé
+        ->execute(['d' => WhatIfClock::now()->modify('-60 days')->format('Y-m-d H:i:s'), 'id' => $programmeId]);
+    [$c, $body] = httpRequest($jarA, "$base?page=etsi_programme&id=$programmeId");
+    check('programme terminé : encadré de fin, nouveau programme proposé à partir de celui-ci',
+        $c === 200 && str_contains($body, 'class="lt-ended') && str_contains($body, "page=etsi_programme_form&amp;from=$programmeId") && $noPhpError($body), "code $c");
+    check('programme terminé : rangé dans le journal, étapes en lecture seule, plus de « semaine en cours »',
+        str_contains($body, 'class="lt-log') && substr_count($body, 'class="lt-log-item') === 1 && str_contains($body, ' disabled')
+        && !preg_match('/class="lt-week[^"]*is-current/', $body) && !str_contains($body, $fr['etsi_this_week']));
+    httpRequest($jarA, "$base?page=etsi_programme_week", ['csrf_token' => $csrf, 'id' => $programmeId, 'semaine' => '3']);
+    check('programme terminé : étape refusée par le serveur', $weeks() === '', $weeks());
+    [$c, $body] = httpRequest($jarA, "$base?page=etsi_programme_form&from=$programmeId");
+    check('nouveau programme : réponses reprises, dernière pesée du suivi (68 kg) à la place du poids de départ',
+        $c === 200 && str_contains($body, 'icofont-refresh')
+        && (bool) preg_match('/name="poids"[^>]*value="68"/', $body) && (bool) preg_match('/name="taille"[^>]*value="166"/', $body)
+        && (bool) preg_match('/name="allergies\[\]" value="arachides" checked/', $body) && $noPhpError($body), "code $c");
+    $jarOther = $jar();
+    httpLogin($jarOther, $base, $b['email'], $b['password']);
+    [$c, $body] = httpRequest($jarOther, "$base?page=etsi_programme_form&from=$programmeId");
+    check('compte B : réponses du programme de A jamais reprises', $c === 200 && !str_contains($body, 'icofont-refresh') && !preg_match('/name="taille"[^>]*value="166"/', $body), "code $c");
+    $db->prepare('UPDATE etsi_programme SET created_at = :d WHERE id = :id')->execute(['d' => $createdAt, 'id' => $programmeId]);
+
     // ================= Accès entre comptes =================
     echo "\n--- Programme d'un autre compte ---\n";
     $jarB = $jar();

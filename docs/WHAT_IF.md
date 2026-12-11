@@ -69,6 +69,8 @@ de branchement (voir [Fichiers communs modifiés](#6-fichiers-communs-modifiés)
 | Préparation | Si l'utilisateur le demande et que Gemini est configuré : rédaction par Gemini (JSON imposé par un schéma), puis vérification par PHP (7 jours, nombre de semaines, calories à 10 % près, aliments à éviter) avec une seconde chance pour corriger. Sinon, ou si Gemini ne répond pas : programme construit par les règles de LabTrack (`CoachRuleGenerator`), avec la même structure. 5 programmes Gemini au plus par compte et par 24 heures. |
 | Suivi | Étapes de chaque semaine à cocher, journée d'aujourd'hui (poids, eau, sommeil, séances, humeur, note), corrigeable jusqu'à minuit, pendant la période du programme. |
 | Impression | Version imprimable du programme (ou PDF depuis le navigateur). |
+| Fin du programme | Après son dernier jour, le programme est terminé : encadré « Programme terminé » avec son bilan (semaines cochées, jours suivis, séances, poids de départ et de fin) et un bouton « Commencer un nouveau programme ». Le formulaire s'ouvre alors pré-rempli avec les réponses du programme terminé et la dernière pesée du suivi (`?from=`, seulement pour un programme du compte). Plus aucune semaine n'est « en cours ». |
+| Journal | Les programmes terminés restent consultables dans « Journal de mes programmes », une ligne de bilan par programme, du plus récent au plus ancien. Ils sont en lecture seule : la saisie du jour est fermée et les étapes ne se cochent plus (refusé aussi par le serveur). |
 
 ### Backoffice (administrateur)
 
@@ -324,9 +326,9 @@ modifiant une migration déjà publiée.
 | `etsi_api` | POST (JSON) | API de l'assistant : `state`, `open`, `send`, `delete`, `consent`, `withdraw`, `transcribe` (dictée : `audio`, WAV en base64 ; réponse `text` et `langue`) |
 | `set_lang` (route commune) | POST | Choix de la langue sur l'écran ou dans le menu : `back=etsi`, `back_query=id=…`, retour sur la même conversation |
 | `etsi_programme` | GET / POST | Programme et suivi du jour (`?id=`, `?tab=`) |
-| `etsi_programme_form` | GET / POST | Formulaire, puis préparation du programme |
+| `etsi_programme_form` | GET / POST | Formulaire, puis préparation du programme (`?from=` : réponses reprises d'un programme précédent) |
 | `etsi_programme_print` | GET | Version imprimable (`?id=`) |
-| `etsi_programme_week` | POST | Cocher ou décocher une semaine |
+| `etsi_programme_week` | POST | Cocher ou décocher une semaine (refusé pour un programme terminé) |
 | `etsi_programme_delete` | POST | Supprimer un programme et son suivi |
 | `etsi_suivi_delete` | POST | Supprimer la journée de suivi d'aujourd'hui |
 | `admin_etsi` | GET | Backoffice : état de Gemini, chiffres, catalogue (`?q=`, `?categorie=`, `?sort=`) |

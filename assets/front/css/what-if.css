@@ -741,3 +741,35 @@
   .lt-ex-list li { flex-wrap: wrap; }
   .lt-ex-meta { width: 100%; text-align: start; padding-inline-start: 38px; }
 }
+
+/* Programme terminé (etsi_programme_page.php) : encadré de fin avec le bilan et un nouveau programme,
+   puis journal des programmes terminés (une ligne de bilan par programme, en lecture seule) */
+.lt-ended { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 20px 22px; border-radius: 16px;
+    background: linear-gradient(135deg, #f1f8f4, #ffffff); border: 1px solid #cfe6d8; box-shadow: 0 4px 18px rgba(30, 58, 95, .05); }
+.lt-ended-icon { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+    background: var(--lt-green); color: #fff; font-size: 28px; }
+.lt-ended-body { flex: 1 1 320px; min-width: 0; }
+.lt-ended-body h2 { font-size: 20px; margin-bottom: 4px; color: var(--lt-navy); }
+.lt-ended-stats { font-size: 14px; color: #4d5b66; }
+.lt-ended-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 280px; }
+.lt-ended-actions small { color: #6b7780; }
+.lt-etsi-check:disabled { cursor: not-allowed; opacity: .75; }
+
+.lt-log { background: #fff; border: 1px solid #e8ece9; border-radius: 16px; padding: 20px 22px; box-shadow: 0 4px 18px rgba(30, 58, 95, .05); }
+.lt-log-list { list-style: none; margin: 0; padding: 0; border-inline-start: 2px solid #dfe7e2; }
+.lt-log-item { position: relative; display: grid; grid-template-columns: minmax(190px, auto) 1fr auto; gap: 4px 16px; align-items: baseline;
+    padding: 10px 0 10px 18px; padding-inline: 18px 0; border-bottom: 1px dashed #e8ece9; font-size: 14px; }
+.lt-log-item:last-child { border-bottom: 0; }
+.lt-log-item::before { content: ""; position: absolute; inset-inline-start: -7px; top: 15px; width: 12px; height: 12px; border-radius: 50%;
+    background: #fff; border: 2px solid var(--lt-green); }
+.lt-log-item.is-shown::before { background: var(--lt-green); }
+.lt-log-date { font-family: SFMono-Regular, Consolas, "Liberation Mono", monospace; font-size: 13px; color: var(--lt-navy); white-space: nowrap; }
+.lt-log-goal { font-weight: 600; color: var(--lt-navy); }
+.lt-log-stats { grid-column: 2 / 3; color: #4d5b66; }
+.lt-log-link { grid-column: 3; grid-row: 1 / span 2; align-self: center; white-space: nowrap; font-weight: 600; color: var(--lt-green); }
+.lt-log-link.is-current { color: #8a969e; font-weight: 400; }
+@media (max-width: 767px) {
+    .lt-log-item { grid-template-columns: 1fr auto; }
+    .lt-log-date, .lt-log-goal, .lt-log-stats { grid-column: 1; }
+    .lt-log-link { grid-column: 2; grid-row: 1 / span 3; }
+}

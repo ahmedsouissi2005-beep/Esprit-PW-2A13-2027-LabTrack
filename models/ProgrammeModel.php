@@ -59,6 +59,23 @@ class ProgrammeModel
         return max(1, min($this->dureeSemaines, intdiv($days, 7) + 1));
     }
 
+    /** Dernier jour du programme (Y-m-d), ou null si la date de création est illisible */
+    public function getDateFin(): ?string
+    {
+        $start = substr($this->createdAt, 0, 10);
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $start)) {
+            return null;
+        }
+        return (new DateTimeImmutable($start, WhatIfClock::zone()))->modify('+' . ($this->dureeSemaines * 7 - 1) . ' days')->format('Y-m-d');
+    }
+
+    /** Le programme est-il terminé (son dernier jour est passé) ? Jours comptés à l'heure de Tunis */
+    public function isTermine(?string $today = null): bool
+    {
+        $end = $this->getDateFin();
+        return $end !== null && ($today ?? WhatIfClock::today()) > $end;
+    }
+
     /** Pourcentage de semaines cochées */
     public function getProgression(): int
     {
