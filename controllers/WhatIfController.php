@@ -54,6 +54,19 @@ abstract class WhatIfController extends Controller
         exit;
     }
 
+    /** Jeton CSRF du formulaire POST (champ csrf_token) identique à celui de la session ? */
+    protected function checkCsrf(): bool
+    {
+        $token = $_POST['csrf_token'] ?? null;
+        return is_string($token) && !empty($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token);
+    }
+
+    /** Identifiant du compte connecté (0 sans connexion) */
+    protected function me(): int
+    {
+        return (int) ($_SESSION['user_id'] ?? 0);
+    }
+
     /** Page du frontoffice du module (mêmes variables que Controller::renderFront) */
     protected function renderFront(string $view, array $data = []): void
     {

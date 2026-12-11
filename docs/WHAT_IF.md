@@ -232,7 +232,7 @@ ProgrammeController (formulaire, pages, suivi) --> ProgrammeGenerator
       +--> CoachCalculator (estimations) --> GeminiClient (rédaction) ou CoachRuleGenerator (règles)
       +--> MedicalContext (lecture seule du dossier médical, pour pré-remplir le formulaire)
 
-CoachAdminController (backoffice) --> ConversationService::stats, ProgrammeController::adminStats, catalogue
+CoachAdminController (backoffice) --> ConversationService::stats, ProgrammeModel::stats, catalogue
 ```
 
 Langues : quatre notions restent séparées dans le code. La **langue de l'interface** est celle du site
@@ -291,7 +291,6 @@ préparées, gabarits Novena (frontoffice) et backoffice de l'équipe, textes da
 | `etsi_suivi` | Suivi quotidien (une journée par jour et par programme) | `programme_id` → `etsi_programme`, CASCADE |
 | `etsi_categorie` | Catégories du catalogue d'aliments | — |
 | `etsi_aliment` | Aliments du catalogue (valeurs pour 100 g, portion, allergènes, actif) | `categorie_id` → `etsi_categorie`, RESTRICT (une catégorie qui contient des aliments n'est pas supprimée) |
-
 | `etsi_migration` | Migrations déjà appliquées (nom du fichier et date d'application) | — |
 
 **Migrations.** La structure des tables est décrite par les fichiers numérotés de `database/migrations/`, appliqués

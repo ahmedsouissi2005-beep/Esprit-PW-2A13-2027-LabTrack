@@ -65,6 +65,30 @@ class ProgrammeModel
         return $this->dureeSemaines > 0 ? (int) round(count($this->semainesFaites) * 100 / $this->dureeSemaines) : 0;
     }
 
+    /**
+     * Chiffres globaux des programmes et du catalogue pour le backoffice (CoachAdminController),
+     * comme ConversationService::stats() pour l'assistant : jamais les réponses ni le suivi d'un patient.
+     */
+    public static function stats(PDO $db): array
+    {
+        $count = fn(string $sql): int => (int) $db->query($sql)->fetchColumn();
+        $goals = array_fill_keys(['perte', 'muscle', 'maintien', 'forme'], 0);
+        foreach ($db->query('SELECT objectif, COUNT(*) n FROM etsi_programme GROUP BY objectif')->fetchAll() as $row) {
+            $goals[$row['objectif']] = (int) $row['n'];
+        }
+        return [
+            'programmes'    => $count('SELECT COUNT(*) FROM etsi_programme'),
+            'programmes_ai' => $count("SELECT COUNT(*) FROM etsi_programme WHERE modele <> 'regles'"),
+            'users'         => $count('SELECT COUNT(DISTINCT user_id) FROM etsi_programme'),
+            'avg_weeks'     => (int) round((float) $db->query('SELECT COALESCE(AVG(duree_semaines), 0) FROM etsi_programme')->fetchColumn()),
+            'suivis'        => $count('SELECT COUNT(*) FROM etsi_suivi'),
+            'goals'         => $goals,
+            'categories'    => $count('SELECT COUNT(*) FROM etsi_categorie'),
+            'aliments'      => $count('SELECT COUNT(*) FROM etsi_aliment'),
+            'aliments_on'   => $count('SELECT COUNT(*) FROM etsi_aliment WHERE actif = 1'),
+        ];
+    }
+
     public static function fromArray(array $row): self
     {
         $p = new self();

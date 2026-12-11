@@ -204,27 +204,6 @@ class ProgrammeController extends WhatIfController
         return $programme;
     }
 
-    /** Statistiques des programmes pour le backoffice (CoachAdminController) : chiffres globaux uniquement */
-    public function adminStats(): array
-    {
-        $count = fn(string $sql): int => (int) $this->db->query($sql)->fetchColumn();
-        $goals = array_fill_keys(['perte', 'muscle', 'maintien', 'forme'], 0);
-        foreach ($this->db->query('SELECT objectif, COUNT(*) n FROM etsi_programme GROUP BY objectif')->fetchAll() as $row) {
-            $goals[$row['objectif']] = (int) $row['n'];
-        }
-        return [
-            'programmes'    => $count('SELECT COUNT(*) FROM etsi_programme'),
-            'programmes_ai' => $count("SELECT COUNT(*) FROM etsi_programme WHERE modele <> 'regles'"),
-            'users'         => $count('SELECT COUNT(DISTINCT user_id) FROM etsi_programme'),
-            'avg_weeks'     => (int) round((float) $this->db->query('SELECT COALESCE(AVG(duree_semaines), 0) FROM etsi_programme')->fetchColumn()),
-            'suivis'        => $count('SELECT COUNT(*) FROM etsi_suivi'),
-            'goals'         => $goals,
-            'categories'    => $count('SELECT COUNT(*) FROM etsi_categorie'),
-            'aliments'      => $count('SELECT COUNT(*) FROM etsi_aliment'),
-            'aliments_on'   => $count('SELECT COUNT(*) FROM etsi_aliment WHERE actif = 1'),
-        ];
-    }
-
     // ==============================================================
     // FORMULAIRE
     // ==============================================================
@@ -416,8 +395,8 @@ class ProgrammeController extends WhatIfController
         $generator = new ProgrammeGenerator($this->db, $this->t, $this->lang, $this->questions, $this->gemini);
         $result = $generator->build($userId, $answers, (int) $answers['duree'], $useAi);
         $this->db->prepare(
-            'INSERT INTO etsi_programme (user_id, objectif, duree_semaines, profil, estimations, contenu, modele)
-             VALUES (:user, :objectif, :duree, :profil, :estimations, :contenu, :modele)'
+            'INSERT INTO etsi_programme (user_id, objectif, duree_semaines, profil, estimations, contenu, modele, created_at)
+             VALUES (:user, :objectif, :duree, :profil, :estimations, :contenu, :modele, :created_at)'
         )->execute([
             'user'        => $userId,
             'objectif'    => $result['estimations']['objectif_effectif'],
@@ -426,6 +405,7 @@ class ProgrammeController extends WhatIfController
             'estimations' => json_encode($result['estimations'], JSON_UNESCAPED_UNICODE),
             'contenu'     => json_encode($result['programme'], JSON_UNESCAPED_UNICODE),
             'modele'      => $result['modele'],
+            'created_at'  => WhatIfClock::now()->format('Y-m-d H:i:s'),   // jour de départ du défi : heure de Tunis, pas celle de MySQL
         ]);
         $id = (int) $this->db->lastInsertId();
         session_start();
@@ -472,10 +452,10 @@ class ProgrammeController extends WhatIfController
      */
     private function trackingPeriod(ProgrammeModel $p): array
     {
-        $start = new DateTimeImmutable(substr($p->getCreatedAt(), 0, 10));
+        $start = new DateTimeImmutable(substr($p->getCreatedAt(), 0, 10), WhatIfClock::zone());
         $days = $p->getDureeSemaines() * 7;
         $today = WhatIfClock::today();
-        $day = (int) $start->diff(new DateTimeImmutable($today))->format('%r%a') + 1;   // 1 = premier jour du défi
+        $day = WhatIfClock::daysBetween($start->format('Y-m-d'), $today) + 1;   // 1 = premier jour du défi
         return [
             'start' => $start->format('Y-m-d'),
             'end'   => $start->modify('+' . ($days - 1) . ' days')->format('Y-m-d'),
@@ -558,16 +538,5 @@ class ProgrammeController extends WhatIfController
                 ->execute($params);
         }
         return [];
-    }
-
-    private function checkCsrf(): bool
-    {
-        $token = $_POST['csrf_token'] ?? null;
-        return is_string($token) && !empty($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token);
-    }
-
-    private function me(): int
-    {
-        return (int) ($_SESSION['user_id'] ?? 0);
     }
 }
