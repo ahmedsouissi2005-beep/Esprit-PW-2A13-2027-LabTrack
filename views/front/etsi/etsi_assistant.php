@@ -30,20 +30,22 @@ $backQuery = $openId > 0 ? 'id=' . (int) $openId : '';
 <?php require_once LABTRACK_PATH . '/views/front/includes/spinner.php'; ?>
 <?php require_once LABTRACK_PATH . '/views/front/includes/navbar.php'; ?>
 
-<section class="page-title bg-1 lt-wi-hero">
+<section class="page-title bg-1 lt-wi-hero" data-wi-hero>
     <div class="overlay"></div>
     <div class="container">
         <div class="row">
             <div class="col-md-12">
                 <div class="block text-center">
-                    <span class="text-white"><?= $t['mod_etsi'] ?></span>
-                    <h1 class="mb-2 text-lg"><?= $t['etsi_ai_title'] ?></h1>
-                    <p class="lt-hero-intro mb-0"><?= $t['etsi_ai_intro'] ?></p>
+                    <!-- À l'ouverture : le titre s'écrit comme au clavier, puis le reste apparaît en ombre (etsi-hero.js) -->
+                    <span class="text-white lt-hero-shadow" data-wi-shadow><?= $t['mod_etsi'] ?></span>
+                    <h1 class="mb-2 text-lg" data-wi-type><?= $t['etsi_ai_title'] ?></h1>
+                    <p class="lt-hero-intro lt-hero-shadow mb-0" data-wi-shadow><?= $t['etsi_ai_intro'] ?></p>
                 </div>
             </div>
         </div>
     </div>
 </section>
+<script src="<?= e(asset('assets/front/js/etsi-hero.js')) ?>"></script><!-- tout de suite, avant l'affichage du reste de la page -->
 
 <section class="section lt-wi-section">
     <div class="container">

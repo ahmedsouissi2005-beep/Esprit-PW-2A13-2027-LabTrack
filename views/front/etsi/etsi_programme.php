@@ -17,7 +17,8 @@ $p = $programme;
 $c = $p->getContenu();
 $est = $p->getEstimations();
 $prof = $p->getProfil();
-$week = $p->getSemaineCourante();
+$ended = $p->isTermine();                    // programme terminé : plus de « semaine en cours »
+$week = $ended ? 0 : $p->getSemaineCourante();
 $flags = (array) ($est['flags'] ?? []);
 $showKcal = !empty($est['show_calories']);
 $ratio = fn($now, $target): int => $target > 0 ? (int) max(0, min(100, round($now * 100 / $target))) : 0;
@@ -102,7 +103,13 @@ $recos = $list($c['habitudes'] ?? []);
     <div class="flex-grow-1">
         <span class="lt-prog-goal"><?= $opt('objectif', $est['objectif_effectif'] ?? $p->getObjectif()) ?> · <?= sprintf($t['etsi_p_weeks'], $p->getDureeSemaines()) ?></span>
         <p class="lt-prog-resume"><?= e((string) ($c['resume'] ?? '')) ?></p>
-        <?php if ($thisWeek): ?>
+        <?php if ($ended): ?>
+            <div class="lt-prog-now">
+                <small><i class="icofont-check-circled mr-1" aria-hidden="true"></i><?= sprintf($t['etsi_v_ended'], date('d/m/Y', strtotime((string) $p->getDateFin()))) ?></small>
+                <strong><?= sprintf($t['etsi_v_ended_weeks'], count($p->getSemainesFaites()), $p->getDureeSemaines()) ?></strong>
+                <a class="lt-link small" href="#semaines"><?= $t['etsi_v_all_steps'] ?> <i class="icofont-simple-right" aria-hidden="true"></i></a>
+            </div>
+        <?php elseif ($thisWeek): ?>
             <div class="lt-prog-now">
                 <small><i class="icofont-flag mr-1" aria-hidden="true"></i><?= $t['etsi_v_now'] ?> · <?= sprintf($t['etsi_week_of'], $week, $p->getDureeSemaines()) ?><?= trim((string) ($thisWeek['focus'] ?? '')) !== '' ? ' · ' . e((string) $thisWeek['focus']) : '' ?></small>
                 <strong><?= e((string) ($thisWeek['objectif'] ?? '')) ?></strong>

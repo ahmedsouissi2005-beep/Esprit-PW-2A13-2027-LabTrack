@@ -17,7 +17,8 @@
 $p = $programme;
 $c = $p->getContenu();
 $est = $p->getEstimations();
-$week = $p->getSemaineCourante();
+$ended = $p->isTermine();                                  // programme terminé : journal en lecture seule
+$week = $ended ? 0 : $p->getSemaineCourante();              // et aucune semaine « en cours »
 $goal = $est['objectif_effectif'] ?? $p->getObjectif();
 $ratio = fn($now, $target): int => $target > 0 ? (int) max(0, min(100, round($now * 100 / $target))) : 0;
 $avg = fn(array $values): ?float => $values ? array_sum($values) / count($values) : null;
@@ -283,7 +284,8 @@ if (count($weights) >= 2) {
                     <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                     <input type="hidden" name="id" value="<?= $p->getId() ?>">
                     <input type="hidden" name="semaine" value="<?= $n ?>">
-                    <button type="submit" class="lt-etsi-check" aria-pressed="<?= $isDone ? 'true' : 'false' ?>" title="<?= e($isDone ? $t['etsi_step_undo'] : $t['etsi_step_tick']) ?>">
+                    <button type="submit" class="lt-etsi-check" aria-pressed="<?= $isDone ? 'true' : 'false' ?>"<?= $ended ? ' disabled' : '' ?>
+                            title="<?= e($ended ? $t['etsi_p_err_programme_ended'] : ($isDone ? $t['etsi_step_undo'] : $t['etsi_step_tick'])) ?>">
                         <i class="icofont-check" aria-hidden="true"></i><span class="sr-only"><?= sprintf($t['etsi_week_n'], $n) ?></span>
                     </button>
                 </form>
