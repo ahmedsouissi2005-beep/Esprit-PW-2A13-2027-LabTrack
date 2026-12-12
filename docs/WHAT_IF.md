@@ -128,8 +128,8 @@ Copy-Item What-If\.env.example What-If\.env
 
 | Réglage | Valeur par défaut | Rôle |
 |---|---|---|
-| `GEMINI_MODEL` | `gemini-flash-latest` | Modèle principal (alias du dernier modèle Flash de l'offre gratuite). |
-| `GEMINI_FALLBACK_MODELS` | `gemini-flash-lite-latest` | Modèles de secours, séparés par des virgules, essayés si le premier est saturé, épuisé ou introuvable. |
+| `GEMINI_MODEL` | `gemini-3-flash-preview` | Modèle principal, pour les réponses et la dictée vocale. |
+| `GEMINI_FALLBACK_MODELS` | `gemini-3.1-flash-lite,gemini-flash-lite-latest` | Modèles de secours, séparés par des virgules, essayés si le premier est saturé, épuisé ou introuvable. |
 | `GEMINI_THINKING_LEVEL` | `low` | Réflexion avant de répondre : `minimal`, `low`, `medium`, `high`, ou `off` (aucun réglage envoyé). |
 | `GEMINI_TIMEOUT` | `45` | Délai maximal d'un essai, en secondes (entre 5 et 300). |
 | `GEMINI_MAX_OUTPUT_TOKENS` | `8192` | Longueur maximale d'une réponse de l'assistant (entre 512 et 65 536). |
@@ -154,6 +154,16 @@ Copy-Item What-If\.env.example What-If\.env
   limité à 20 demandes par jour sur l'offre gratuite et souvent saturé (503) ; toutes les réponses sont alors venues
   du modèle de secours (`gemini-flash-lite-latest`, soit `gemini-3.5-flash-lite`). Ces limites changent souvent : pour
   utiliser directement le modèle léger, il suffit de mettre `GEMINI_MODEL=gemini-flash-lite-latest`.
+- Mesuré le 12 décembre 2026 avec une clé gratuite (dictée de 6 s, puis une question « Et si… ») :
+
+  | Modèle | Dictée vocale | Réponse écrite |
+  |---|---|---|
+  | `gemini-flash-latest` (ancien défaut) | aucune réponse en 45 s | ~23 s |
+  | `gemini-3-flash-preview` (défaut) | ~2 s | ~4 s |
+  | `gemini-3.1-flash-lite`, `gemini-flash-lite-latest`, `gemini-3.5-flash` | aucune réponse en 45 s | 3 à 7 s |
+
+  Les modèles de secours ne servent donc qu'aux réponses écrites. Le nom `…-preview` désigne une version d'essai que
+  Google peut retirer : si la dictée échoue de nouveau, essayer un autre modèle dans `GEMINI_MODEL`.
 - Avec l'offre gratuite, Google peut conserver les contenus envoyés (messages et voix) et les faire relire pour
   améliorer ses services. C'est expliqué à l'utilisateur avant son accord, et le module n'envoie jamais son nom, son
   e-mail ni son identifiant.
