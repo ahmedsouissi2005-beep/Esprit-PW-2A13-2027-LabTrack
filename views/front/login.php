@@ -63,6 +63,7 @@
                             <input type="password" id="password" name="password" class="form-control" required autocomplete="current-password">
                             <div class="text-right mt-2"><a href="index.php?page=forgot_password" class="lt-link small"><?= $t['forgot_link'] ?></a></div>
                         </div>
+                        <?php require __DIR__ . '/includes/captcha.php'; ?>
                         <button type="submit" class="btn btn-main btn-round-full btn-block mt-4"><?= $t['btn_login'] ?> <i class="icofont-simple-right ml-2"></i></button>
                     </form>
 

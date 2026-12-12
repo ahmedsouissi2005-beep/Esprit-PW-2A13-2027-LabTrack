@@ -129,11 +129,17 @@ function deleteTestUsers(PDO $db, array $ids): void
     }
 }
 
-/** Connexion d'un compte dans une session HTTP (fichier de cookies) ; renvoie le code HTTP (302 si réussie) */
+/**
+ * Connexion d'un compte dans une session HTTP (fichier de cookies) ; renvoie le code HTTP (302 si réussie).
+ * Captcha Cloudflare Turnstile : le jeton factice de Cloudflare est envoyé. Il est accepté avec les clés
+ * de TEST (config/captcha.example.php) et ignoré quand le captcha est désactivé ; avec de vraies clés de
+ * production, Cloudflare le refuse : lancer alors les tests HTTP avec les clés de test.
+ */
 function httpLogin(string $jar, string $base, string $email, string $password): int
 {
     [, $html] = httpRequest($jar, $base . '?page=login');
-    [$code] = httpRequest($jar, $base . '?page=login', ['csrf_token' => csrfFrom($html), 'email' => $email, 'password' => $password]);
+    [$code] = httpRequest($jar, $base . '?page=login', ['csrf_token' => csrfFrom($html), 'email' => $email, 'password' => $password,
+        'cf-turnstile-response' => 'XXXX.DUMMY.TOKEN.XXXX']);
     return $code;
 }
 

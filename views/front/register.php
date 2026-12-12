@@ -84,6 +84,7 @@ $selectedLang = $old['langue'] ?? $lang;
                                 </div>
                             </div>
                         </div>
+                        <?php require __DIR__ . '/includes/captcha.php'; ?>
                         <button type="submit" class="btn btn-main btn-round-full btn-block mt-3"><?= $t['btn_register'] ?> <i class="icofont-simple-right ml-2"></i></button>
                     </form>
 

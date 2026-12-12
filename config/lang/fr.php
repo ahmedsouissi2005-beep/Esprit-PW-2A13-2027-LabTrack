@@ -91,6 +91,7 @@ return [
 
     // Erreurs
     'err_csrf'             => 'Jeton de sécurité invalide. Veuillez réessayer.',
+    'err_captcha'          => 'Vérification anti-robot échouée. Cochez la case « Je suis humain » puis réessayez.',
     'err_required'         => 'Tous les champs sont obligatoires.',
     'err_nom'              => 'Le nom doit contenir de 2 à 100 caractères (lettres, espaces, apostrophe ou tiret).',
     'err_email'            => 'Adresse email invalide.',

@@ -91,6 +91,7 @@ return [
 
     // Errors
     'err_csrf'             => 'Invalid security token. Please try again.',
+    'err_captcha'          => 'Anti-robot check failed. Tick the "I am human" box and try again.',
     'err_required'         => 'All fields are required.',
     'err_nom'              => 'Name must be 2 to 100 characters (letters, spaces, apostrophe or hyphen).',
     'err_email'            => 'Invalid email address.',
