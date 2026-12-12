@@ -8,6 +8,12 @@
 declare(strict_types=1);
 
 // --------------------------------------------------------------
+// 0. Robots d'IA déclarés : refusés avant tout le reste (config/security.php)
+// --------------------------------------------------------------
+require_once __DIR__ . '/config/BotGuard.php';
+BotGuard::blockAiBots();
+
+// --------------------------------------------------------------
 // 1. Configuration sécurisée de la session (AVANT session_start)
 // --------------------------------------------------------------
 ini_set('session.use_strict_mode', '1');    // refuse les identifiants de session non générés par le serveur
@@ -91,6 +97,13 @@ Controller::share([
 // --------------------------------------------------------------
 $routes = require __DIR__ . '/config/routes.php';
 $page = $_GET['page'] ?? 'home';
+
+// Pages privées : jamais indexées par les moteurs de recherche
+BotGuard::robotsHeader(is_string($page) ? $page : '');
+
+// Limitation de débit par adresse IP (connexion, inscription, IA, carte d'urgence, toutes les pages)
+BotGuard::rateLimit(Database::getConnexion(), is_string($page) ? $page : '', $_SERVER['REQUEST_METHOD'] ?? 'GET',
+    fn() => AuthController::loadTranslations());
 
 if (!isset($routes[$page])) {
     http_response_code(404);

@@ -91,6 +91,9 @@ return [
 
     // Erreurs
     'err_csrf'             => 'Jeton de sécurité invalide. Veuillez réessayer.',
+    'err_rate_limited'     => 'Trop de requêtes depuis votre connexion. Patientez %d secondes puis réessayez.',
+    'rate_limited_title'   => 'Trop de requêtes',
+    'rate_limited_back'    => 'Retour à l’accueil',
     'err_required'         => 'Tous les champs sont obligatoires.',
     'err_nom'              => 'Le nom doit contenir de 2 à 100 caractères (lettres, espaces, apostrophe ou tiret).',
     'err_email'            => 'Adresse email invalide.',
