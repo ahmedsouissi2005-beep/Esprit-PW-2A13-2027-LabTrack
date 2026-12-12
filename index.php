@@ -49,7 +49,13 @@ if ($isHttps) {
 }
 // CSP : scripts uniquement depuis le site (aucun script inline), polices Google autorisées.
 // Le QR code de la carte d'urgence est un SVG écrit dans la page : aucune source externe.
-header("Content-Security-Policy: default-src 'self'; script-src 'self'; "
+// Captcha Cloudflare Turnstile : son script et son cadre sont autorisés seulement sur les pages
+// de connexion et d'inscription, et seulement s'il est configuré (config/captcha.local.php).
+require_once __DIR__ . '/config/Captcha.php';
+$captchaSrc = in_array($_GET['page'] ?? 'home', ['login', 'register'], true) && Captcha::isEnabled()
+    ? ' ' . Captcha::ORIGIN : '';
+header("Content-Security-Policy: default-src 'self'; script-src 'self'$captchaSrc; "
+    . "frame-src 'self'$captchaSrc; "
     . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
     . "font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; "
     . "form-action 'self'; frame-ancestors 'none'; base-uri 'self'");

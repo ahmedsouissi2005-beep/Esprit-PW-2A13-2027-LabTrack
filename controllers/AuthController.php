@@ -9,6 +9,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/UserModel.php';
 require_once __DIR__ . '/../config/Mailer.php';
+require_once __DIR__ . '/../config/Captcha.php';
 
 class AuthController extends Controller
 {
@@ -360,6 +361,12 @@ class AuthController extends Controller
             return $errors;
         }
 
+        // Captcha Cloudflare Turnstile (si configuré) : vérifié par le serveur avant tout le reste
+        if (!Captcha::verify($post[Captcha::FIELD] ?? null, $_SERVER['REMOTE_ADDR'] ?? null)) {
+            $errors[] = $this->t['err_captcha'];
+            return $errors;
+        }
+
         $nom             = trim($post['nom'] ?? '');
         $email           = trim($post['email'] ?? '');
         $password        = $post['password'] ?? '';
@@ -428,6 +435,12 @@ class AuthController extends Controller
 
         if (!$this->verifyCsrfToken($post['csrf_token'] ?? null)) {
             $errors[] = $this->t['err_csrf'];
+            return $errors;
+        }
+
+        // Captcha Cloudflare Turnstile (si configuré) : un échec ne compte pas comme mauvais mot de passe
+        if (!Captcha::verify($post[Captcha::FIELD] ?? null, $_SERVER['REMOTE_ADDR'] ?? null)) {
+            $errors[] = $this->t['err_captcha'];
             return $errors;
         }
 
