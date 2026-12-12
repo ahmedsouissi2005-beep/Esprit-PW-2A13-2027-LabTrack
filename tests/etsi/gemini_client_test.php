@@ -39,13 +39,13 @@ $models = fn(array $requests): string => implode(',', array_column($requests, 'm
 echo "--- Réglages (GeminiConfig) ---\n";
 $none = new GeminiConfig([], []);
 check('sans clé : non configuré', !$none->isConfigured());
-check('modèles par défaut : gemini-flash-latest puis gemini-flash-lite-latest',
-    $none->models() === ['gemini-flash-latest', 'gemini-flash-lite-latest'], implode(',', $none->models()));
+check('modèles par défaut : gemini-3-flash-preview puis gemini-3.1-flash-lite et gemini-flash-lite-latest',
+    $none->models() === ['gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'], implode(',', $none->models()));
 check('adresse par défaut : API officielle de Google', $none->baseUrl() === 'https://generativelanguage.googleapis.com', $none->baseUrl());
 check('adresse d\'un autre site refusée (retour à Google)',
     (new GeminiConfig(['GEMINI_BASE_URL' => 'https://exemple.com'], []))->baseUrl() === 'https://generativelanguage.googleapis.com');
 check('adresse locale acceptée (serveur simulé des tests)', (new GeminiConfig(['GEMINI_BASE_URL' => $mock['url']], []))->baseUrl() === $mock['url']);
-check('nom de modèle invalide ignoré', (new GeminiConfig(['GEMINI_MODEL' => 'mauvais modèle !'], []))->model() === 'gemini-flash-latest');
+check('nom de modèle invalide ignoré', (new GeminiConfig(['GEMINI_MODEL' => 'mauvais modèle !'], []))->model() === 'gemini-3-flash-preview');
 check('changement de modèle : « models/gemini-2.5-flash » accepté',
     (new GeminiConfig(['GEMINI_MODEL' => 'models/gemini-2.5-flash', 'GEMINI_FALLBACK_MODELS' => 'gemini-2.5-flash, x y'], []))->models() === ['gemini-2.5-flash']);
 check('réflexion « off » : aucun réglage envoyé', (new GeminiConfig(['GEMINI_THINKING_LEVEL' => 'off'], []))->thinkingLevel() === null);
