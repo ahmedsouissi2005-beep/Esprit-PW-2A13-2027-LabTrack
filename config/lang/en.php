@@ -91,6 +91,9 @@ return [
 
     // Errors
     'err_csrf'             => 'Invalid security token. Please try again.',
+    'err_rate_limited'     => 'Too many requests from your connection. Please wait %d seconds and try again.',
+    'rate_limited_title'   => 'Too many requests',
+    'rate_limited_back'    => 'Back to home',
     'err_required'         => 'All fields are required.',
     'err_nom'              => 'Name must be 2 to 100 characters (letters, spaces, apostrophe or hyphen).',
     'err_email'            => 'Invalid email address.',
