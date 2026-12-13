@@ -150,7 +150,7 @@ return (require __DIR__ . '/assistant_fr.php') + (require __DIR__ . '/coach_fr.p
     'etsi_v_now_l' => 'Actuellement : %s L',
     'etsi_v_water_medical' => 'Avis médical',
     'etsi_v_water_medical_sub' => 'Quantité à voir avec votre médecin',
-    'etsi_v_of_target' => '%d %% de l’objectif',
+    'etsi_v_of_target' => '%s %% de l’objectif',
     'etsi_v_of_goal' => '%d %% de l’objectif (%s)',
     'etsi_v_sleep' => 'Sommeil',
     'etsi_v_h_night' => 'h / nuit',
