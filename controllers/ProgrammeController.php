@@ -153,26 +153,6 @@ class ProgrammeController extends WhatIfController
         ]);
     }
 
-    /** POST : cocher / décocher une semaine du programme */
-    public function weekToggle(): void
-    {
-        $programme = $this->postProgramme();
-        if ($programme->isTermine()) {
-            // Programme terminé : il reste dans le journal tel quel, ses étapes ne se modifient plus
-            AuthController::setFlash('error', 'etsi_p_err_programme_ended');
-            $this->redirect('etsi_programme', 'id=' . $programme->getId() . '#semaines');
-        }
-        $week = (int) ($_POST['semaine'] ?? 0);
-        if ($week >= 1 && $week <= $programme->getDureeSemaines()) {
-            $weeks = $programme->getSemainesFaites();
-            $weeks = in_array($week, $weeks, true) ? array_diff($weeks, [$week]) : array_merge($weeks, [$week]);
-            sort($weeks);
-            $this->db->prepare('UPDATE etsi_programme SET semaines_faites = :w WHERE id = :id AND user_id = :u')
-                ->execute(['w' => implode(',', $weeks), 'id' => $programme->getId(), 'u' => $this->me()]);
-        }
-        $this->redirect('etsi_programme', 'id=' . $programme->getId() . '#semaines');
-    }
-
     /** POST : supprimer un programme (son suivi est supprimé avec lui) */
     public function deleteProgramme(): void
     {

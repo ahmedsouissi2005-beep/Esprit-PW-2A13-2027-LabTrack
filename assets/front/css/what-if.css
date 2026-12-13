@@ -513,9 +513,11 @@
   .lt-part-text small { display: none; }
 }
 
-.lt-etsi-check { width: 32px; height: 32px; flex: none; border-radius: 50%; border: 2px solid #b9c2bd; background: #fff; color: transparent;
-  display: grid; place-items: center; font-size: 16px; cursor: pointer; transition: all .15s; }
-.lt-etsi-check:hover { border-color: var(--lt-green); color: var(--lt-green); }
+/* Étapes hebdomadaires : état de la semaine (terminée automatiquement quand ses 7 jours sont passés) */
+.lt-etsi-check { width: 32px; height: 32px; flex: none; border-radius: 50%; border: 2px solid #b9c2bd; background: #fff; color: #b9c2bd;
+  display: grid; place-items: center; font-size: 15px; }
+.lt-etsi-check.is-current { border-color: var(--lt-green); color: var(--lt-green); }
+.lt-week-days { display: block; margin-top: 4px; font-size: 12px; }
 .lt-etsi-chart { width: 100%; height: auto; display: block; }
 .lt-etsi-chart text { font-size: 11px; fill: #8a817a; }
 .lt-etsi-chart .grid { stroke: #eef1ef; stroke-width: 1; }
@@ -761,7 +763,6 @@
 .lt-ended-stats { font-size: 14px; color: #4d5b66; }
 .lt-ended-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 280px; }
 .lt-ended-actions small { color: #6b7780; }
-.lt-etsi-check:disabled { cursor: not-allowed; opacity: .75; }
 
 .lt-log { background: #fff; border: 1px solid #e8ece9; border-radius: 16px; padding: 20px 22px; box-shadow: 0 4px 18px rgba(30, 58, 95, .05); }
 .lt-log-list { list-style: none; margin: 0; padding: 0; border-inline-start: 2px solid #dfe7e2; }

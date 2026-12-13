@@ -19,7 +19,6 @@ class ProgrammeModel
     /** Programme préparé par Gemini ou par les règles (structure de ProgrammeGenerator::schema) */
     private array $contenu = [];
     /** Numéros des semaines cochées */
-    private array $semainesFaites = [];
     private string $modele = '';
     private string $createdAt = '';
     private int $suivis = 0;
@@ -31,7 +30,21 @@ class ProgrammeModel
     public function getProfil(): array { return $this->profil; }
     public function getEstimations(): array { return $this->estimations; }
     public function getContenu(): array { return $this->contenu; }
-    public function getSemainesFaites(): array { return $this->semainesFaites; }
+    /**
+     * Semaines terminées, liées au calendrier du défi : une semaine se termine automatiquement
+     * le lendemain de son 7e jour (semaine 1 = jours 1 à 7). L'utilisateur ne les coche plus.
+     * Jours comptés à l'heure de Tunis.
+     */
+    public function getSemainesFaites(?string $today = null): array
+    {
+        $start = substr($this->createdAt, 0, 10);
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $start)) {
+            return [];
+        }
+        $days = max(0, WhatIfClock::daysBetween($start, $today ?? WhatIfClock::today()));
+        $weeks = min($this->dureeSemaines, intdiv($days, 7));
+        return $weeks > 0 ? range(1, $weeks) : [];
+    }
     public function getModele(): string { return $this->modele; }
     public function getCreatedAt(): string { return $this->createdAt; }
     public function getSuivis(): int { return $this->suivis; }
@@ -43,7 +56,6 @@ class ProgrammeModel
     public function setProfil(array $profil): void { $this->profil = $profil; }
     public function setEstimations(array $estimations): void { $this->estimations = $estimations; }
     public function setContenu(array $contenu): void { $this->contenu = $contenu; }
-    public function setSemainesFaites(array $semaines): void { $this->semainesFaites = array_values(array_unique(array_map('intval', $semaines))); }
     public function setModele(string $modele): void { $this->modele = $modele; }
     public function setCreatedAt(string $date): void { $this->createdAt = $date; }
     public function setSuivis(int $n): void { $this->suivis = $n; }
@@ -76,10 +88,10 @@ class ProgrammeModel
         return $end !== null && ($today ?? WhatIfClock::today()) > $end;
     }
 
-    /** Pourcentage de semaines cochées */
+    /** Pourcentage de semaines terminées (selon le calendrier du défi) */
     public function getProgression(): int
     {
-        return $this->dureeSemaines > 0 ? (int) round(count($this->semainesFaites) * 100 / $this->dureeSemaines) : 0;
+        return $this->dureeSemaines > 0 ? (int) round(count($this->getSemainesFaites()) * 100 / $this->dureeSemaines) : 0;
     }
 
     /**
@@ -116,7 +128,6 @@ class ProgrammeModel
         $p->setProfil((array) (json_decode((string) ($row['profil'] ?? '{}'), true) ?: []));
         $p->setEstimations((array) (json_decode((string) ($row['estimations'] ?? '{}'), true) ?: []));
         $p->setContenu((array) (json_decode((string) ($row['contenu'] ?? '{}'), true) ?: []));
-        $p->setSemainesFaites(array_filter(explode(',', (string) ($row['semaines_faites'] ?? '')), 'strlen'));
         $p->setModele((string) ($row['modele'] ?? ''));
         $p->setCreatedAt((string) ($row['created_at'] ?? ''));
         $p->setSuivis((int) ($row['suivis'] ?? 0));

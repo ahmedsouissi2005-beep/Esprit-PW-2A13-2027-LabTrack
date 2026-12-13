@@ -278,20 +278,22 @@ if (count($weights) >= 2) {
     </div>
     <div class="lt-weeks">
         <?php foreach ((array) ($c['semaines'] ?? []) as $w):
-            $n = (int) ($w['semaine'] ?? 0); $isDone = in_array($n, $p->getSemainesFaites(), true); ?>
+            // Étape terminée automatiquement quand les 7 jours de la semaine sont passés (calendrier du défi)
+            $n = (int) ($w['semaine'] ?? 0); $isDone = in_array($n, $p->getSemainesFaites(), true);
+            $weekDays = $calendar[$n - 1] ?? [];
+            $daysFilled = count(array_filter($weekDays, fn($d) => $d['status'] === 'done'));
+            $state = $isDone ? 'done' : ($n === $week ? 'current' : 'future'); ?>
             <div class="lt-week <?= $isDone ? 'is-done' : '' ?> <?= $n === $week ? 'is-current' : '' ?>">
-                <form method="POST" action="index.php?page=etsi_programme_week">
-                    <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
-                    <input type="hidden" name="id" value="<?= $p->getId() ?>">
-                    <input type="hidden" name="semaine" value="<?= $n ?>">
-                    <button type="submit" class="lt-etsi-check" aria-pressed="<?= $isDone ? 'true' : 'false' ?>"<?= $ended ? ' disabled' : '' ?>
-                            title="<?= e($ended ? $t['etsi_p_err_programme_ended'] : ($isDone ? $t['etsi_step_undo'] : $t['etsi_step_tick'])) ?>">
-                        <i class="icofont-check" aria-hidden="true"></i><span class="sr-only"><?= sprintf($t['etsi_week_n'], $n) ?></span>
-                    </button>
-                </form>
+                <span class="lt-etsi-check is-<?= $state ?>" title="<?= e($t['etsi_v_step_' . $state]) ?>">
+                    <i class="<?= ['done' => 'icofont-check', 'current' => 'icofont-clock-time', 'future' => 'icofont-lock'][$state] ?>" aria-hidden="true"></i>
+                    <span class="sr-only"><?= sprintf($t['etsi_week_n'], $n) ?> : <?= $t['etsi_v_step_' . $state] ?></span>
+                </span>
                 <div>
                     <small><?= sprintf($t['etsi_week_n'], $n) ?><?= $n === $week ? ' · ' . $t['etsi_this_week'] : '' ?><?= trim((string) ($w['focus'] ?? '')) !== '' ? ' · ' . e((string) $w['focus']) : '' ?></small>
                     <p class="mb-0"><?= e((string) ($w['objectif'] ?? '')) ?></p>
+                    <?php if ($weekDays && $state !== 'future'): ?>
+                        <small class="lt-week-days"><?= sprintf($t['etsi_v_week_days'], $daysFilled, count($weekDays)) ?></small>
+                    <?php endif; ?>
                 </div>
             </div>
         <?php endforeach; ?>
