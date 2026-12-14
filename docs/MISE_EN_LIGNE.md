@@ -1,121 +1,87 @@
-# Mettre LabTrack en ligne (alwaysdata, gratuit, HTTPS)
+# Mettre LabTrack en ligne (InfinityFree : gratuit, sans carte bancaire, HTTPS)
 
-Résultat : le site accessible à `https://<compte>.alwaysdata.net`, en HTTPS, avec la base MySQL de l'hébergeur.
-Remplacez partout `<compte>` par le nom de compte choisi à l'étape 1 (exemple : `labtrack`).
+Résultat : le site accessible à `https://<nom>.infinityfreeapp.com` (ou un autre sous-domaine gratuit proposé).
 
-> **Données de santé.** Une offre gratuite n'est pas un hébergement certifié pour des données de santé réelles.
+> **Données de santé.** Un hébergement gratuit n'est pas fait pour des données de santé réelles.
 > Utilisez des comptes et des bilans **de démonstration** uniquement.
+
+> **Limites de l'offre gratuite.** InfinityFree bloque en général les connexions vers d'autres serveurs :
+> l'assistant Gemini (« Et si… », analyses), l'envoi d'e-mails par Gmail et l'import d'articles
+> risquent de ne pas fonctionner. Le reste du site (comptes, rappels, dossier médical, famille, infos) fonctionne.
 
 ---
 
-## 1. Créer le compte
+## 0. Préparer les fichiers (sur le PC)
 
-1. Sur <https://www.alwaysdata.com>, **Inscription**, puis l'offre **Gratuit (100 Mo)**.
-2. Le **nom du compte** devient l'adresse du site : `<compte>.alwaysdata.net`.
+Le dossier `deploy/` du projet (jamais publié dans Git) contient :
 
-## 2. Régler PHP et HTTPS (panneau d'administration)
+* `deploy/htdocs/` : **exactement** ce qu'il faut envoyer (sans documentation, tests, `.git`, ni vos clés locales) ;
+* `deploy/labtrack_base.sql` : la base à importer, déjà adaptée (pas de `CREATE DATABASE`, **pas de compte admin connu de tous**).
 
-1. **Environnement > PHP** : choisir **PHP 8.2** ou plus récent.
-2. **Web > Sites** : modifier le site existant
-   * Type : **PHP**, répertoire racine : `/www/`
-   * Onglet **SSL** : cocher **Forcer le HTTPS**.
-   Le certificat de `<compte>.alwaysdata.net` est fourni automatiquement.
+Pour le régénérer après des modifications du code (Git Bash, à la racine du projet, après un commit) :
 
-## 3. Créer la base de données
+```bash
+rm -rf deploy && mkdir -p deploy/htdocs && git archive HEAD | tar -x -C deploy/htdocs
+cd deploy/htdocs && rm -rf docs tests README.md LICENSE database.sql .gitignore .gitattributes && mkdir -p storage/bilans storage/mails && cd ../..
+sed -e '/^CREATE DATABASE/,/;/d' -e '/^USE /d' -e '/^INSERT IGNORE INTO utilisateur/,/;/d' -e '/admin@labtrack\.tn/d' database.sql > deploy/labtrack_base.sql
+```
 
-1. **Bases de données > MySQL > Ajouter une base** : nom `<compte>_labtrack`.
-2. **Utilisateurs > Ajouter** : un utilisateur avec un **mot de passe long et unique** (générateur), droits sur `<compte>_labtrack`.
-3. Notez l'hôte affiché : `mysql-<compte>.alwaysdata.net`.
+(puis recréer `deploy/htdocs/config/database.local.php`, étape 3.)
 
-## 4. Envoyer le code (SSH + Git)
+## 1. Créer le compte et le site
 
-1. **Accès distant > SSH** : activer la connexion par mot de passe pour l'utilisateur SSH.
-2. Depuis PowerShell :
+1. Sur <https://www.infinityfree.com> : **Sign Up** (e-mail et mot de passe seulement).
+2. **Create Account** : choisir un sous-domaine gratuit (exemple `labtrack-demo.infinityfreeapp.com`).
+3. Notez le **mot de passe du compte d'hébergement** (onglet *Account Details*, bouton *Show*) : il sert pour FTP et MySQL.
 
-   ```powershell
-   ssh <compte>@ssh-<compte>.alwaysdata.net
+## 2. Créer la base de données
+
+1. Panneau du compte > **MySQL Databases** > créer une base nommée `labtrack`.
+2. Notez : **MySQL Hostname** (`sqlXXX.infinityfree.com`), **DB Name** (`if0_XXXXXXXX_labtrack`), **Username** (`if0_XXXXXXXX`).
+3. Bouton **phpMyAdmin** à côté de la base > onglet **Importer** > fichier `deploy/labtrack_base.sql` > **Exécuter**.
+
+## 3. Renseigner la connexion MySQL
+
+Ouvrez `deploy/htdocs/config/database.local.php` et remplacez les `XXX` par les valeurs de l'étape 2
+(le mot de passe est celui du compte d'hébergement).
+
+## 4. Envoyer les fichiers
+
+Avec **FileZilla** (gratuit) :
+
+* Hôte : `ftpupload.net` — Utilisateur : `if0_XXXXXXXX` — Mot de passe : celui du compte d'hébergement — Port : `21`.
+* À droite, ouvrir le dossier **`htdocs`** et supprimer le fichier d'accueil qu'il contient.
+* À gauche, ouvrir `deploy/htdocs/`, tout sélectionner (y compris `.htaccess` et `.user.ini` :
+  menu *Serveur > Forcer l'affichage des fichiers cachés*) et glisser vers `htdocs` à droite.
+
+## 5. Activer le HTTPS
+
+Panneau InfinityFree > **SSL/TLS** (ou *Free SSL Certificates*) : demander le certificat pour votre sous-domaine
+et attendre qu'il soit **actif** (quelques minutes à quelques heures).
+Le site redirige ensuite tout seul de `http://` vers `https://` (règle du `.htaccess`).
+
+## 6. Créer le compte administrateur
+
+Aucun compte admin n'est créé par la base, volontairement (celui des tests a un mot de passe public).
+
+1. Sur le site en ligne, **S'inscrire** avec votre e-mail et un mot de passe solide.
+2. Dans phpMyAdmin, onglet **SQL** :
+
+   ```sql
+   UPDATE utilisateur SET role = 'admin' WHERE email = 'votre.adresse@exemple.com';
    ```
 
-3. Sur le serveur :
+3. Se déconnecter puis se reconnecter : le back office est disponible.
 
-   ```bash
-   rm -rf ~/www && git clone https://github.com/ahmedsouissi2005-beep/Esprit-PW-2A13-2027-LabTrack.git ~/www
-   cd ~/www
-   ```
-
-   Pour une autre branche que `main` : `git checkout <branche>`.
-   Mises à jour plus tard : `cd ~/www && git pull`.
-
-   *Sans SSH :* FileZilla en SFTP sur `ssh-<compte>.alwaysdata.net`, envoyer le projet dans `www/`
-   **sans** `docs/`, `tests/`, `.git/` ni les fichiers `config/*.local.php` et `config/etsi.env` de votre PC.
-
-## 5. Configuration du serveur (jamais dans Git)
-
-Toujours dans `~/www` :
-
-```bash
-cat > config/database.local.php <<'EOF'
-<?php
-return [
-    'host'     => 'mysql-<compte>.alwaysdata.net',
-    'dbname'   => '<compte>_labtrack',
-    'user'     => '<utilisateur MySQL>',
-    'password' => '<mot de passe MySQL>',
-];
-EOF
-chmod 600 config/database.local.php
-```
-
-Facultatif, selon les modules à activer (copier l'exemple puis le remplir avec `nano`) :
-
-| Fichier à créer | Modèle | Sert à |
-|---|---|---|
-| `config/etsi.env` | `config/etsi.env.example` | Clé Gemini du module « Et si… » |
-| `config/ai.local.php` | `config/ai.example.php` | Assistant IA des analyses |
-| `config/mail.local.php` | `config/mail.example.php` | Vrais e-mails (mot de passe oublié, rappels) |
-
-Utilisez des **clés différentes** de celles de votre PC, et `chmod 600` sur chaque fichier.
-
-## 6. Importer la base
-
-`database.sql` crée une base `labtrack`, ce qui est interdit chez l'hébergeur : on retire ces lignes à l'import.
-
-```bash
-sed -e '/^CREATE DATABASE/,/;/d' -e '/^USE /d' database.sql \
-  | mysql -h mysql-<compte>.alwaysdata.net -u <utilisateur MySQL> -p <compte>_labtrack
-```
-
-Les tables des autres modules sont créées par le site lui-même au premier passage.
-
-## 7. Changer le compte administrateur (obligatoire)
-
-Le compte de test `admin@labtrack.tn` / `Admin@1234` est écrit dans le README public : n'importe qui pourrait s'y connecter.
-Avant de partager l'adresse :
-
-```bash
-php -r 'echo password_hash(readline("Nouveau mot de passe : "), PASSWORD_DEFAULT), PHP_EOL;'
-```
-
-Copiez le résultat (`$2y$...`), puis :
-
-```bash
-mysql -h mysql-<compte>.alwaysdata.net -u <utilisateur MySQL> -p <compte>_labtrack \
-  -e "UPDATE utilisateur SET email='<votre e-mail admin>', password='<le \$2y\$... copié>' WHERE email='admin@labtrack.tn';"
-```
-
-(Dans la commande, écrivez `\$` devant chaque `$` du hachage.)
-
-## 8. Vérifier
-
-Ouvrez `https://<compte>.alwaysdata.net` puis contrôlez :
+## 7. Vérifier
 
 * `http://...` redirige vers `https://...`
-* ces adresses renvoient **403 ou 404** : `/database.sql`, `/README.md`, `/.git/config`, `/config/database.local.php`, `/storage/bilans/`, `/controllers/AuthController.php`
-* connexion avec le **nouveau** mot de passe admin ; l'ancien `Admin@1234` est refusé.
+* ces adresses renvoient **403 ou 404** : `/config/database.local.php`, `/controllers/AuthController.php`,
+  `/storage/bilans/`, `/database/`, `/.htaccess`
+* la connexion avec `admin@labtrack.tn` / `Admin@1234` est refusée (le compte n'existe pas).
 
-## 9. Import automatique des articles (facultatif)
-
-**Avancé > Tâches planifiées** : commande `php ~/www/import_articles.php`, une fois par jour.
+En cas de page blanche ou d'erreur 500 : panneau InfinityFree > **Alter PHP Config** > *Display errors* activé
+le temps de lire l'erreur, **puis désactivé**.
 
 ---
 
@@ -124,9 +90,7 @@ Ouvrez `https://<compte>.alwaysdata.net` puis contrôlez :
 | Protection | Où |
 |---|---|
 | HTTPS forcé, HSTS, cookie de session `Secure` | `.htaccess`, `index.php` |
-| Seuls `index.php` et `assets/` sont accessibles ; code, configuration, `.git`, SQL, documentation et dossiers `storage/` refusés | `.htaccess` à la racine et dans chaque dossier |
-| Erreurs PHP jamais affichées (journal du serveur seulement) | `.user.ini`, `config/database.php` |
+| Seuls `index.php` et `assets/` sont accessibles ; code, configuration, SQL et dossiers `storage/` refusés | `.htaccess` à la racine et dans chaque dossier |
+| Erreurs PHP jamais affichées dans la page | `.user.ini`, `config/database.php` |
 | En-têtes CSP, anti-clickjacking, nosniff, session 30 min, CSRF, requêtes préparées | déjà dans le code (voir `docs/SECURITE.md`) |
-| Mots de passe et clés hors de Git, lisibles par le seul compte | fichiers `config/*.local.php`, `chmod 600` |
-
-En cas d'erreur 500 juste après l'envoi : **Journaux** dans le panneau alwaysdata (`~/admin/logs`).
+| Aucun compte admin au mot de passe connu ; mots de passe et clés jamais dans Git | `deploy/labtrack_base.sql`, `config/*.local.php` |
