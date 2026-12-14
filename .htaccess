@@ -1,0 +1,32 @@
+# .htaccess - règles Apache pour la mise en ligne de LabTrack
+# Seuls index.php et le dossier assets/ sont faits pour le navigateur :
+# tout le reste (code, configuration, base de données, documentation) est refusé.
+
+# Pas de liste des fichiers quand un dossier n'a pas d'index
+Options -Indexes
+
+# HTTPS obligatoire en ligne (sur localhost, le site reste en http)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:[0-9]+)?$ [NC]
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# Dépôt Git et fichiers cachés (.git, .gitignore, .user.ini, .env...) : introuvables
+RedirectMatch 404 /\.(?!well-known/)
+
+# Fichiers de la racine qui ne doivent jamais être téléchargés :
+# script SQL (structure et compte admin), documentation, licence, script en ligne de commande
+<FilesMatch "(?i)\.(sql|md|env|ini|log|bak|example)$">
+    Require all denied
+</FilesMatch>
+<FilesMatch "^(LICENSE|import_articles\.php)$">
+    Require all denied
+</FilesMatch>
+
+# Ne pas annoncer la version de PHP
+<IfModule mod_headers.c>
+    Header always unset X-Powered-By
+</IfModule>

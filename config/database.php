@@ -26,7 +26,10 @@ class Database
                     ]
                 );
             } catch (Exception $e) {
-                die('Erreur: ' . $e->getMessage());
+                // Le détail (hôte, utilisateur MySQL) va dans le journal du serveur, jamais dans la page
+                error_log('LabTrack - connexion MySQL impossible : ' . $e->getMessage());
+                http_response_code(503);
+                die('Service momentanément indisponible. Réessayez dans quelques minutes.');
             }
         }
         return self::$pdo;
