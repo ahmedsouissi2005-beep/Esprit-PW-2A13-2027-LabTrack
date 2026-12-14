@@ -47,12 +47,19 @@ Ouvrez `deploy/htdocs/config/database.local.php` et remplacez les `XXX` par les 
 
 ## 4. Envoyer les fichiers
 
-Avec **FileZilla** (gratuit) :
+Sans aucun logiciel à installer : le script `docs/envoyer_ftp.ps1` utilise `curl`, déjà présent dans Windows.
+Dans PowerShell, à la racine du projet :
 
-* Hôte : `ftpupload.net` — Utilisateur : `if0_XXXXXXXX` — Mot de passe : celui du compte d'hébergement — Port : `21`.
-* À droite, ouvrir le dossier **`htdocs`** et supprimer le fichier d'accueil qu'il contient.
-* À gauche, ouvrir `deploy/htdocs/`, tout sélectionner (y compris `.htaccess` et `.user.ini` :
-  menu *Serveur > Forcer l'affichage des fichiers cachés*) et glisser vers `htdocs` à droite.
+```powershell
+powershell -ExecutionPolicy Bypass -File docs\envoyer_ftp.ps1 -Utilisateur if0_XXXXXXXX
+```
+
+* Le mot de passe demandé est celui du compte d'hébergement (il ne s'affiche pas pendant la frappe).
+* Tous les fichiers de `deploy/htdocs/` partent dans `htdocs` sur le serveur, y compris les `.htaccess` qui protègent le site.
+* Le script refuse de partir tant que `config/database.local.php` contient encore des `XXX`.
+* Pour voir ce qui serait envoyé sans rien envoyer : ajouter `-Essai`.
+
+Le fichier d'accueil d'InfinityFree (`index2.html`) peut rester : `index.php` passe avant lui.
 
 ## 5. Activer le HTTPS
 
@@ -91,6 +98,6 @@ le temps de lire l'erreur, **puis désactivé**.
 |---|---|
 | HTTPS forcé, HSTS, cookie de session `Secure` | `.htaccess`, `index.php` |
 | Seuls `index.php` et `assets/` sont accessibles ; code, configuration, SQL et dossiers `storage/` refusés | `.htaccess` à la racine et dans chaque dossier |
-| Erreurs PHP jamais affichées dans la page | `.user.ini`, `config/database.php` |
+| Erreurs PHP jamais affichées dans la page | réglage par défaut d'InfinityFree (*Alter PHP Config*), `config/database.php` |
 | En-têtes CSP, anti-clickjacking, nosniff, session 30 min, CSRF, requêtes préparées | déjà dans le code (voir `docs/SECURITE.md`) |
 | Aucun compte admin au mot de passe connu ; mots de passe et clés jamais dans Git | `deploy/labtrack_base.sql`, `config/*.local.php` |
