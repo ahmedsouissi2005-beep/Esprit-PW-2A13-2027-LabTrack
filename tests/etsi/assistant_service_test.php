@@ -395,6 +395,9 @@ try {
     check('demande : un seul tour, la consigne puis l\'enregistrement (inlineData audio/wav, octets identiques)',
         count((array) ($request['body']['contents'] ?? [])) === 1 && ($parts[0]['text'] ?? '') === 'Transcribe this voice message.'
         && ($parts[1]['inlineData']['mimeType'] ?? '') === 'audio/wav' && base64_decode((string) ($parts[1]['inlineData']['data'] ?? ''), true) === $clip);
+    check('demande rapide : modèle léger (« modele-b ») avant le modèle principal, réflexion minimale',
+        ($request['model'] ?? '') === 'modele-b'
+        && ($request['body']['generationConfig']['thinkingConfig']['thinkingLevel'] ?? '') === 'minimal', (string) ($request['model'] ?? ''));
     check('demande : transcription mot pour mot sans traduction, sans la langue de l\'interface, réponse JSON imposée',
         str_contains($system($request), 'Never translate') && !str_contains($system($request), 'The user chose')
         && array_keys($request['body']['generationConfig']['responseSchema']['properties'] ?? []) === ['transcription', 'langue']);

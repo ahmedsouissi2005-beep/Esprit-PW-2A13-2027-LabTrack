@@ -69,6 +69,8 @@ de branchement (voir [Fichiers communs modifiés](#6-fichiers-communs-modifiés)
 | Préparation | Si l'utilisateur le demande et que Gemini est configuré : rédaction par Gemini (JSON imposé par un schéma), puis vérification par PHP (7 jours, nombre de semaines, calories à 10 % près, aliments à éviter) avec une seconde chance pour corriger. Sinon, ou si Gemini ne répond pas : programme construit par les règles de LabTrack (`CoachRuleGenerator`), avec la même structure. 5 programmes Gemini au plus par compte et par 24 heures. |
 | Suivi | Étapes de chaque semaine à cocher, journée d'aujourd'hui (poids, eau, sommeil, séances, humeur, note), corrigeable jusqu'à minuit, pendant la période du programme. |
 | Impression | Version imprimable du programme (ou PDF depuis le navigateur). |
+| Fin du programme | Après son dernier jour, le programme est terminé : encadré « Programme terminé » avec son bilan (semaines cochées, jours suivis, séances, poids de départ et de fin) et un bouton « Commencer un nouveau programme ». Le formulaire s'ouvre alors pré-rempli avec les réponses du programme terminé et la dernière pesée du suivi (`?from=`, seulement pour un programme du compte). Plus aucune semaine n'est « en cours ». |
+| Journal | Les programmes terminés restent consultables dans « Journal de mes programmes », une ligne de bilan par programme, du plus récent au plus ancien. Ils sont en lecture seule : la saisie du jour est fermée et les étapes ne se cochent plus (refusé aussi par le serveur). |
 
 ### Backoffice (administrateur)
 
@@ -106,17 +108,17 @@ La clé n'est **jamais** écrite dans le code. Le module la cherche dans cet ord
 | 2 | Fichier `config/etsi.env` (recommandé) | Copier `config/etsi.env.example` sous le nom `config/etsi.env`, puis coller la clé après `GEMINI_API_KEY=`. |
 | 3 | Clé commune de LabTrack `config/ai.local.php` | Fichier déjà utilisé par le module Analyses (`'api_key' => 'votre_cle'`, modèle : `config/ai.example.php`). Le module « Et si… » s'en sert si les deux premiers emplacements sont vides. |
 
-Pour créer le fichier `.env` depuis le dossier du projet :
+Pour créer le fichier `config/etsi.env` depuis le dossier du projet :
 
 ```powershell
-Copy-Item What-If\.env.example What-If\.env
+Copy-Item config\etsi.env.example config\etsi.env
 ```
 
 - Plusieurs clés : `GEMINI_API_KEY=cle1,cle2`. Quand le quota du jour d'une clé est épuisé, la suivante prend le relais.
 - `config/etsi.env` et `config/ai.local.php` sont exclus de Git (`.gitignore` du projet). Apache refuse de servir
   `config/etsi.env` et tous les fichiers cachés, PHP, SQL et Markdown du module (`config/.htaccess`).
-- Ne jamais mettre de clé dans `.env.example`, dans le code ou dans le JavaScript. `.env.example` est publié dans Git
-  avec le projet, et le module ne le lit pas : la clé doit aller dans `.env`.
+- Ne jamais mettre de clé dans `config/etsi.env.example`, dans le code ou dans le JavaScript. Ce modèle est publié dans Git
+  avec le projet, et le module ne le lit pas : la clé doit aller dans `config/etsi.env`.
 
 ### Étape 3 : vérifier
 
@@ -129,7 +131,7 @@ Copy-Item What-If\.env.example What-If\.env
 | Réglage | Valeur par défaut | Rôle |
 |---|---|---|
 | `GEMINI_MODEL` | `gemini-flash-latest` | Modèle principal (alias du dernier modèle Flash de l'offre gratuite). |
-| `GEMINI_FALLBACK_MODELS` | `gemini-flash-lite-latest` | Modèles de secours, séparés par des virgules, essayés si le premier est saturé, épuisé ou introuvable. |
+| `GEMINI_FALLBACK_MODELS` | `gemini-flash-lite-latest` | Modèles de secours, séparés par des virgules, essayés si le premier est saturé, épuisé ou introuvable. Pour la dictée, ils passent en premier (plus rapides), avec une réflexion minimale ; le modèle principal ne sert qu'en dernier recours. |
 | `GEMINI_THINKING_LEVEL` | `low` | Réflexion avant de répondre : `minimal`, `low`, `medium`, `high`, ou `off` (aucun réglage envoyé). |
 | `GEMINI_TIMEOUT` | `45` | Délai maximal d'un essai, en secondes (entre 5 et 300). |
 | `GEMINI_MAX_OUTPUT_TOKENS` | `8192` | Longueur maximale d'une réponse de l'assistant (entre 512 et 65 536). |
@@ -232,7 +234,7 @@ ProgrammeController (formulaire, pages, suivi) --> ProgrammeGenerator
       +--> CoachCalculator (estimations) --> GeminiClient (rédaction) ou CoachRuleGenerator (règles)
       +--> MedicalContext (lecture seule du dossier médical, pour pré-remplir le formulaire)
 
-CoachAdminController (backoffice) --> ConversationService::stats, ProgrammeController::adminStats, catalogue
+CoachAdminController (backoffice) --> ConversationService::stats, ProgrammeModel::stats, catalogue
 ```
 
 Langues : quatre notions restent séparées dans le code. La **langue de l'interface** est celle du site
@@ -257,7 +259,7 @@ préparées, gabarits Novena (frontoffice) et backoffice de l'équipe, textes da
 | `models/` | Entités (`ConversationModel`, `MessageModel`, `ProgrammeModel`, `SuiviModel`, `CategorieModel`, `AlimentModel`), calculs (`CoachCalculator`) et programme des règles (`CoachRuleGenerator`). |
 | `views/front/etsi/` | `etsi_assistant.php` (assistant), `etsi_programme_form.php`, `etsi_programme_page.php`, `etsi_programme.php`, `etsi_suivi.php`, `etsi_programme_print.php`, `module_nav.php` (onglets « Assistant What-If » / « Mon programme »). |
 | `views/back/pages/` | `etsi_admin.php` (tableau de bord et catalogue), `etsi_categorie_form.php`, `etsi_aliment_form.php`. |
-| `assets/` | `front/css/what-if.css`, `back/css/what-if-admin.css`, `front/js/etsi-lang-gate.js` (écran et menu de langue), `front/js/etsi-assistant.js`, `front/js/etsi-voice.js` (dictée), `front/js/etsi-programme-form.js`, `front/js/etsi-programme.js`, `front/js/etsi-parties.js`. |
+| `assets/` | `front/css/what-if.css`, `back/css/what-if-admin.css`, `front/js/etsi-hero.js` (ouverture : titre écrit comme au clavier, introduction en ombre), `front/js/etsi-lang-gate.js` (écran et menu de langue), `front/js/etsi-assistant.js`, `front/js/etsi-voice.js` (dictée), `front/js/etsi-programme-form.js`, `front/js/etsi-programme.js`, `front/js/etsi-parties.js`. |
 | `config/` | Routes dans `routes.php` (bloc « Module 5 »), `coach_questions.php` (questions du formulaire), `coach_exercices.php`, textes dans `lang/etsi/` (fr, en, ar). |
 | `database/` | `migrations/` (changements de structure numérotés), `seeds/catalogue_depart.php` (catalogue d'aliments de départ), `migrate.php` (migrations en ligne de commande) ; fermé à Apache. |
 | `tests/etsi/` | Tests automatiques et serveur Gemini simulé (fermé à Apache). |
@@ -291,7 +293,6 @@ préparées, gabarits Novena (frontoffice) et backoffice de l'équipe, textes da
 | `etsi_suivi` | Suivi quotidien (une journée par jour et par programme) | `programme_id` → `etsi_programme`, CASCADE |
 | `etsi_categorie` | Catégories du catalogue d'aliments | — |
 | `etsi_aliment` | Aliments du catalogue (valeurs pour 100 g, portion, allergènes, actif) | `categorie_id` → `etsi_categorie`, RESTRICT (une catégorie qui contient des aliments n'est pas supprimée) |
-
 | `etsi_migration` | Migrations déjà appliquées (nom du fichier et date d'application) | — |
 
 **Migrations.** La structure des tables est décrite par les fichiers numérotés de `database/migrations/`, appliqués
@@ -308,8 +309,8 @@ Il n'y a rien à exécuter dans phpMyAdmin : après le `database.sql` commun, le
 au premier passage sur le module. Elles peuvent aussi être lancées (ou seulement vérifiées) à l'avance :
 
 ```powershell
-C:\xampp\php\php.exe What-If\database\migrate.php --status
-C:\xampp\php\php.exe What-If\database\migrate.php
+C:\xampp\php\php.exe database\migrate.php --status
+C:\xampp\php\php.exe database\migrate.php
 ```
 
 Un changement de structure s'ajoute toujours dans un nouveau fichier (`005_….sql` ou `005_….php`), jamais en
@@ -325,9 +326,9 @@ modifiant une migration déjà publiée.
 | `etsi_api` | POST (JSON) | API de l'assistant : `state`, `open`, `send`, `delete`, `consent`, `withdraw`, `transcribe` (dictée : `audio`, WAV en base64 ; réponse `text` et `langue`) |
 | `set_lang` (route commune) | POST | Choix de la langue sur l'écran ou dans le menu : `back=etsi`, `back_query=id=…`, retour sur la même conversation |
 | `etsi_programme` | GET / POST | Programme et suivi du jour (`?id=`, `?tab=`) |
-| `etsi_programme_form` | GET / POST | Formulaire, puis préparation du programme |
+| `etsi_programme_form` | GET / POST | Formulaire, puis préparation du programme (`?from=` : réponses reprises d'un programme précédent) |
 | `etsi_programme_print` | GET | Version imprimable (`?id=`) |
-| `etsi_programme_week` | POST | Cocher ou décocher une semaine |
+| `etsi_programme_week` | POST | Cocher ou décocher une semaine (refusé pour un programme terminé) |
 | `etsi_programme_delete` | POST | Supprimer un programme et son suivi |
 | `etsi_suivi_delete` | POST | Supprimer la journée de suivi d'aujourd'hui |
 | `admin_etsi` | GET | Backoffice : état de Gemini, chiffres, catalogue (`?q=`, `?categorie=`, `?sort=`) |
@@ -341,12 +342,12 @@ Toutes les actions POST vérifient le jeton CSRF et le propriétaire ; les pages
 ## 9. Tests
 
 Les tests se lancent en ligne de commande depuis le dossier du projet. **Aucun test n'appelle le vrai Gemini** :
-ceux qui en ont besoin démarrent un serveur Gemini simulé (`tests/mock_gemini.php`, serveur intégré de PHP sur
+ceux qui en ont besoin démarrent un serveur Gemini simulé (`tests/etsi/mock_gemini.php`, serveur intégré de PHP sur
 `127.0.0.1`), qui reproduit les réponses et les erreurs de l'API (429, 400 clé invalide, 404, 503, demande bloquée,
 réponse coupée…) et note chaque demande reçue (jamais la valeur de la clé).
 
 ```powershell
-C:\xampp\php\php.exe What-If\tests\run_all.php http://localhost/www/Medvit/index.php
+C:\xampp\php\php.exe tests\etsi\run_all.php http://localhost/Esprit-PW-2A13-2027-LabTrack/index.php
 ```
 
 Sans l'adresse, seuls les tests sans Apache sont lancés.

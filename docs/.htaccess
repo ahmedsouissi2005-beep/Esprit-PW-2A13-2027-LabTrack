@@ -1,0 +1,2 @@
+# Code et fichiers internes : lus par index.php seulement, jamais servis par Apache
+Require all denied

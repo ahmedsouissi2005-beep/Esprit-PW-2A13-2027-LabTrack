@@ -196,7 +196,8 @@ final class ConversationService
                 AssistantPrompt::transcriptionSystem(),
                 [['role' => 'user', 'text' => 'Transcribe this voice message.', 'audio' => ['mime' => 'audio/wav', 'data' => $wav]]],
                 AssistantPrompt::transcriptionSchema(),
-                ['deadline' => 45, 'timeout' => 30, 'maxOutputTokens' => 2048, 'thinking' => 'low']
+                // Transcription mot pour mot : modèle léger d'abord et réflexion minimale, pour que le texte arrive vite
+                ['deadline' => 45, 'timeout' => 30, 'maxOutputTokens' => 2048, 'thinking' => 'minimal', 'lightFirst' => true]
             );
         } catch (GeminiException $e) {
             self::logCall($this->db, $userId, 'voix', $e->codeName, '', $started, 0);

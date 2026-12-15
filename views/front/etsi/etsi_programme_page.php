@@ -8,7 +8,8 @@
  * (assets/front/js/etsi-parties.js) ; sans JavaScript, les 2 parties restent l'une sous l'autre.
  * Sans programme : invitation à remplir le formulaire (index.php?page=etsi_programme_form).
  * Variables : $part (partie affichée en premier), $programme (ProgrammeModel|null), $programmes, $suivis,
- *             $period, $editing, $old, $errors, $flash
+ *             $period, $editing, $old, $errors, $flash, $journal (programmes terminés : ProgrammeController::journalOf)
+ * Programme terminé : encadré de fin (bilan, nouveau programme pré-rempli) ; journal des programmes terminés en bas.
  */
 $parts = ['programme' => 'icofont-dashboard-web', 'suivi' => 'icofont-chart-line'];
 
@@ -59,6 +60,50 @@ $opt = fn(string $key, $value): string => $t['etsi_o_' . $key . '_' . $value] ??
                 <a class="btn btn-main btn-round-full" href="index.php?page=etsi_programme_form"><i class="icofont-plus mr-1" aria-hidden="true"></i><?= $t['etsi_f_title'] ?></a>
             </div>
         <?php else: ?>
+            <?php
+            // Bilan d'un programme (ligne du journal) : semaines cochées, jours suivis, séances, poids de départ et de fin
+            $logStats = function (array $entry) use ($t, $num): string {
+                $p = $entry['programme'];
+                $parts = [
+                    sprintf($t['etsi_log_weeks'], count($p->getSemainesFaites()), $p->getDureeSemaines()),
+                    sprintf($t['etsi_log_days'], $entry['jours'], $p->getDureeSemaines() * 7),
+                    sprintf($t['etsi_log_sessions'], $entry['seances']),
+                ];
+                $html = implode(' · ', array_map('e', $parts));
+                if ($entry['poids_debut'] !== null && $entry['poids_fin'] !== null) {
+                    // Nombres isolés (<bdi>) : le signe et l'unité restent à leur place, même de droite à gauche
+                    $delta = round($entry['poids_fin'] - $entry['poids_debut'], 1);
+                    $signed = ($delta > 0 ? '+' : ($delta < 0 ? '−' : '')) . $num(abs($delta));
+                    $html .= ' · ' . sprintf(e($t['etsi_end_weight']), '<bdi>' . $num($entry['poids_debut']) . '</bdi>', '<bdi>' . $num($entry['poids_fin']) . '</bdi>')
+                        . ' ' . sprintf(e($t['etsi_log_delta']), '<bdi dir="ltr">' . $signed . '</bdi>');
+                }
+                return $html;
+            };
+            $dmy = fn(?string $ymd): string => $ymd ? date('d/m/Y', strtotime($ymd)) : '';
+            $arrow = $dir === 'rtl' ? '←' : '→';   // du début à la fin, dans le sens de lecture
+            $endedEntry = null;
+            foreach ($journal as $entry) {
+                if ($entry['programme']->getId() === $programme->getId()) {
+                    $endedEntry = $entry;
+                }
+            }
+            ?>
+            <?php if ($endedEntry): ?>
+                <!-- Programme terminé : bilan et nouveau programme (formulaire pré-rempli avec ses réponses) -->
+                <section class="lt-ended mb-4" aria-labelledby="endedTitle">
+                    <span class="lt-ended-icon" aria-hidden="true"><i class="icofont-medal"></i></span>
+                    <div class="lt-ended-body">
+                        <h2 id="endedTitle"><?= $t['etsi_end_title'] ?></h2>
+                        <p class="mb-1"><?= sprintf($t['etsi_end_text'], $programme->getDureeSemaines(), $dmy($programme->getDateFin())) ?></p>
+                        <p class="lt-ended-stats mb-0"><?= $logStats($endedEntry) ?></p>
+                    </div>
+                    <div class="lt-ended-actions">
+                        <a class="btn btn-main btn-round-full" href="index.php?page=etsi_programme_form&amp;from=<?= $programme->getId() ?>"><i class="icofont-plus mr-1" aria-hidden="true"></i><?= $t['etsi_end_new'] ?></a>
+                        <small><?= $t['etsi_end_hint'] ?></small>
+                    </div>
+                </section>
+            <?php endif; ?>
+
             <!-- Les 2 parties de la page : un lien par partie -->
             <nav class="lt-parts mb-4" aria-label="<?= e($t['etsi_part_nav']) ?>">
                 <?php foreach ($parts as $key => $icon): ?>
@@ -83,6 +128,28 @@ $opt = fn(string $key, $value): string => $t['etsi_o_' . $key . '_' . $value] ??
                 <h2 class="sr-only" id="partTitle-suivi"><?= $t['etsi_part_suivi'] ?></h2>
                 <?php require __DIR__ . '/etsi_suivi.php'; ?>
             </section>
+
+            <?php if ($journal): ?>
+                <!-- Journal : programmes terminés, une ligne de bilan par programme, en lecture seule -->
+                <section class="lt-log mt-4" aria-labelledby="logTitle">
+                    <h4 id="logTitle" class="lt-section-title mb-1"><i class="icofont-history" aria-hidden="true"></i><?= $t['etsi_log_title'] ?></h4>
+                    <p class="lt-note mb-3"><?= $t['etsi_log_intro'] ?></p>
+                    <ol class="lt-log-list">
+                        <?php foreach ($journal as $entry): $lp = $entry['programme']; $shown = $lp->getId() === $programme->getId(); ?>
+                            <li class="lt-log-item<?= $shown ? ' is-shown' : '' ?>">
+                                <span class="lt-log-date"><time datetime="<?= e(substr($lp->getCreatedAt(), 0, 10)) ?>"><?= $dmy(substr($lp->getCreatedAt(), 0, 10)) ?></time> <?= $arrow ?> <time datetime="<?= e((string) $lp->getDateFin()) ?>"><?= $dmy($lp->getDateFin()) ?></time></span>
+                                <span class="lt-log-goal"><?= $opt('objectif', $lp->getObjectif()) ?> · <?= sprintf($t['etsi_p_weeks'], $lp->getDureeSemaines()) ?></span>
+                                <span class="lt-log-stats"><?= $logStats($entry) ?></span>
+                                <?php if ($shown): ?>
+                                    <span class="lt-log-link is-current"><?= $t['etsi_log_shown'] ?></span>
+                                <?php else: ?>
+                                    <a class="lt-log-link" href="index.php?page=etsi_programme&amp;id=<?= $lp->getId() ?>"><?= $t['etsi_log_view'] ?> <i class="icofont-simple-right" aria-hidden="true"></i></a>
+                                <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ol>
+                </section>
+            <?php endif; ?>
         <?php endif; ?>
     </div>
 </section>
