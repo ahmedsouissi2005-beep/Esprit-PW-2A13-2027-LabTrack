@@ -61,6 +61,21 @@ powershell -ExecutionPolicy Bypass -File docs\envoyer_ftp.ps1 -Utilisateur if0_X
 
 Le fichier d'accueil d'InfinityFree (`index2.html`) peut rester : `index.php` passe avant lui.
 
+### Activer l'IA (Gemini) en ligne
+
+`deploy/htdocs/` ne contient pas vos clés : sans elles, les fonctions IA ne répondent pas en ligne.
+InfinityFree autorise bien les appels vers l'API Gemini (vérifié le 15/12/2026).
+
+1. Copier `config/ai.local.php` (et `config/etsi.env` si vous l'utilisez) dans `deploy/htdocs/config/`
+   — de préférence avec une clé créée **pour le site en ligne**, distincte de celle du PC.
+2. Envoyer seulement ces fichiers :
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File docs\envoyer_ftp.ps1 -Utilisateur if0_XXXXXXXX -Fichiers config\ai.local.php,config\etsi.env
+   ```
+
+Ils restent protégés en ligne (`/config/` renvoie 403).
+
 ## 5. Activer le HTTPS
 
 Panneau InfinityFree > **SSL/TLS** (ou *Free SSL Certificates*) : demander le certificat pour votre sous-domaine
