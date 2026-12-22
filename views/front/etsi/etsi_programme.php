@@ -244,14 +244,7 @@ $recos = $list($c['habitudes'] ?? []);
                                                     <?php if ($showKcal && (int) ($meal['kcal'] ?? 0) > 0): ?><span class="lt-meal-kcal"><?= (int) $meal['kcal'] ?> kcal</span><?php endif; ?>
                                                 </div>
                                                 <strong class="lt-meal-dish"><?= e((string) ($meal['plat'] ?? '')) ?></strong>
-                                                <?php if (trim((string) ($meal['portions'] ?? '')) !== '' || trim((string) ($meal['alternative'] ?? '')) !== ''): ?>
-                                                    <details class="lt-more">
-                                                        <summary><?= $t['etsi_v_details'] ?></summary>
-                                                        <?php if (trim((string) ($meal['portions'] ?? '')) !== ''): ?><p class="mb-1"><?= e((string) $meal['portions']) ?></p><?php endif; ?>
-                                                        <?php if ($showKcal && (int) ($meal['proteines_g'] ?? 0) > 0): ?><p class="mb-1 text-muted"><?= sprintf($t['etsi_v_protein'], (int) $meal['proteines_g']) ?></p><?php endif; ?>
-                                                        <?php if (trim((string) ($meal['alternative'] ?? '')) !== ''): ?><p class="mb-0 text-muted"><i class="icofont-exchange mr-1" aria-hidden="true"></i><?= e((string) $meal['alternative']) ?></p><?php endif; ?>
-                                                    </details>
-                                                <?php endif; ?>
+                                                <?php require __DIR__ . '/etsi_repas.php'; ?>
                                             </div>
                                         </li>
                                     <?php endforeach; ?>

@@ -159,6 +159,7 @@ $opt = fn(string $key, $value): string => $t['etsi_o_' . $key . '_' . $value] ??
 <?php if ($programme): ?>
     <script src="<?= e(asset('assets/front/js/etsi-parties.js')) ?>"></script>
     <script src="<?= e(asset('assets/front/js/etsi-programme.js')) ?>"></script>
+    <script src="<?= e(asset('assets/front/js/etsi-repas.js')) ?>"></script>
 <?php endif; ?>
 </body>
 </html>

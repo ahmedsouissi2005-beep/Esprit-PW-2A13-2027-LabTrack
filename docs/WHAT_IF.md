@@ -69,6 +69,7 @@ de branchement (voir [Fichiers communs modifiés](#6-fichiers-communs-modifiés)
 | Préparation | Si l'utilisateur le demande et que Gemini est configuré : rédaction par Gemini (JSON imposé par un schéma), puis vérification par PHP (7 jours, nombre de semaines, calories à 10 % près, aliments à éviter) avec une seconde chance pour corriger. Sinon, ou si Gemini ne répond pas : programme construit par les règles de LabTrack (`CoachRuleGenerator`), avec la même structure. 5 programmes Gemini au plus par compte et par 24 heures. |
 | Suivi | Étapes de chaque semaine à cocher, journée d'aujourd'hui (poids, eau, sommeil, séances, humeur, note), corrigeable jusqu'à minuit, pendant la période du programme. |
 | Impression | Version imprimable du programme (ou PDF depuis le navigateur). |
+| Détails d'un repas | « Voir détails » joue la préparation du repas : les ingrédients apparaissent avec leur photo, se rassemblent dans la poêle (ou sur la planche pour le petit-déjeuner et la collation), puis le plat est servi avec ses calories, ses protéines et ses portions, telles qu'elles sont enregistrées. Boutons « Passer » et « Revoir » ; plat affiché directement si le système demande moins d'animations. |
 | Fin du programme | Après son dernier jour, le programme est terminé : encadré « Programme terminé » avec son bilan (semaines cochées, jours suivis, séances, poids de départ et de fin) et un bouton « Commencer un nouveau programme ». Le formulaire s'ouvre alors pré-rempli avec les réponses du programme terminé et la dernière pesée du suivi (`?from=`, seulement pour un programme du compte). Plus aucune semaine n'est « en cours ». |
 | Journal | Les programmes terminés restent consultables dans « Journal de mes programmes », une ligne de bilan par programme, du plus récent au plus ancien. Ils sont en lecture seule : la saisie du jour est fermée et les étapes ne se cochent plus (refusé aussi par le serveur). |
 
@@ -256,15 +257,87 @@ préparées, gabarits Novena (frontoffice) et backoffice de l'équipe, textes da
 | `config/etsi_autoload.php` | Définit `LABTRACK_PATH` et charge automatiquement les classes du module (appelé par `index.php`, `database/migrate.php` et les tests). |
 | `config/etsi.env.example` | Modèle de configuration de Gemini, sans clé (copie à faire : `config/etsi.env`, jamais publiée ni servie par Apache). |
 | `controllers/` | `AssistantController` (page et API de l'assistant), `ProgrammeController` (formulaire, programme, suivi), `CoachAdminController` (backoffice), `WhatIfController` (affichage des pages du module) ; services : `GeminiConfig`, `GeminiClient`, `GeminiException`, `AssistantPrompt`, `AssistantException`, `ConversationService`, `ProgrammeGenerator`, `MedicalContext`, `WhatIfClock` (date et heure de la Tunisie), `WhatIfMigrator` et `WhatIfSchema` (migrations). |
-| `models/` | Entités (`ConversationModel`, `MessageModel`, `ProgrammeModel`, `SuiviModel`, `CategorieModel`, `AlimentModel`), calculs (`CoachCalculator`) et programme des règles (`CoachRuleGenerator`). |
-| `views/front/etsi/` | `etsi_assistant.php` (assistant), `etsi_programme_form.php`, `etsi_programme_page.php`, `etsi_programme.php`, `etsi_suivi.php`, `etsi_programme_print.php`, `module_nav.php` (onglets « Assistant What-If » / « Mon programme »). |
+| `models/` | Entités (`ConversationModel`, `MessageModel`, `ProgrammeModel`, `SuiviModel`, `CategorieModel`, `AlimentModel`), ingrédients et photos d'un repas (`RepasIngredients`), calculs (`CoachCalculator`) et programme des règles (`CoachRuleGenerator`). |
+| `views/front/etsi/` | `etsi_assistant.php` (assistant), `etsi_programme_form.php`, `etsi_programme_page.php`, `etsi_programme.php`, `etsi_repas.php` (« Voir détails » d'un repas), `etsi_suivi.php`, `etsi_programme_print.php`, `module_nav.php` (onglets « Assistant What-If » / « Mon programme »). |
 | `views/back/pages/` | `etsi_admin.php` (tableau de bord et catalogue), `etsi_categorie_form.php`, `etsi_aliment_form.php`. |
-| `assets/` | `front/css/what-if.css`, `back/css/what-if-admin.css`, `front/js/etsi-hero.js` (ouverture : titre écrit comme au clavier, introduction en ombre), `front/js/etsi-lang-gate.js` (écran et menu de langue), `front/js/etsi-assistant.js`, `front/js/etsi-voice.js` (dictée), `front/js/etsi-programme-form.js`, `front/js/etsi-programme.js`, `front/js/etsi-parties.js`. |
+| `assets/` | `front/css/what-if.css`, `back/css/what-if-admin.css`, `front/js/etsi-hero.js` (ouverture : titre écrit comme au clavier, introduction en ombre), `front/js/etsi-lang-gate.js` (écran et menu de langue), `front/js/etsi-assistant.js`, `front/js/etsi-voice.js` (dictée), `front/js/etsi-programme-form.js`, `front/js/etsi-programme.js`, `front/js/etsi-repas.js` (préparation animée d'un repas), `front/js/etsi-parties.js`, `front/images/aliments/` (photos des aliments). |
 | `config/` | Routes dans `routes.php` (bloc « Module 5 »), `coach_questions.php` (questions du formulaire), `coach_exercices.php`, textes dans `lang/etsi/` (fr, en, ar). |
 | `database/` | `migrations/` (changements de structure numérotés), `seeds/catalogue_depart.php` (catalogue d'aliments de départ), `migrate.php` (migrations en ligne de commande) ; fermé à Apache. |
 | `tests/etsi/` | Tests automatiques et serveur Gemini simulé (fermé à Apache). |
 
 ---
+
+### Photos des aliments
+
+60 photos libres de droits (Wikimedia Commons et Flickr), recadrées en carré et réduites en WebP (320 x 320, moins de 1 Mo en tout), servies
+par le site. Les noms qui désignent chaque aliment, l'auteur, la licence et la source sont dans `config/etsi_photos.php`
+et dans le tableau ci-dessous. Un aliment sans photo garde son nom et une icône. L'assiette finale est
+composée avec les photos des ingrédients du repas : aucune photo d'un autre plat n'est utilisée.
+
+Ajouter une photo : déposer `assets/front/images/aliments/<nom>.webp`, puis sa fiche dans `config/etsi_photos.php`.
+
+| Photo | Auteur | Licence | Source |
+|---|---|---|---|
+| tomate | Softeis | CC BY-SA 3.0 | <https://commons.wikimedia.org/wiki/File:Tomato_je.jpg> |
+| poivron | Kham Tran - www.khamtran.com | CC BY-SA 3.0 | <https://commons.wikimedia.org/wiki/File:Green-Yellow-Red-Pepper-2009.jpg> |
+| courgette | Evan-Amos | Domaine public | <https://commons.wikimedia.org/wiki/File:CSA-Striped-Zucchini.jpg> |
+| carotte | Ovva olfa | CC BY-SA 4.0 | <https://commons.wikimedia.org/wiki/File:(%D8%AE%D8%B6%D8%A7%D8%B1_(%D8%B3%D9%81%D9%86%D8%A7%D8%B1%D9%8A%D8%A9_%2B%D9%84%D9%81%D8%AA).JPG> |
+| epinards | Nillerdk | CC BY 3.0 | <https://commons.wikimedia.org/wiki/File:Spinach_leaves.jpg> |
+| salade-mechouia | Ovva olfa | CC BY-SA 4.0 | <https://commons.wikimedia.org/wiki/File:%D8%B3%D9%84%D8%B7%D8%A9_%D9%85%D8%B4%D9%88%D9%8A%D8%A9.JPG> |
+| orange | Ivar Leidus | CC BY-SA 4.0 | <https://commons.wikimedia.org/wiki/File:Oranges_-_whole-halved-segment.jpg> |
+| pomme | Abhijit Tembhekar from Mumbai, India | CC BY 2.0 | <https://commons.wikimedia.org/w/index.php?curid=7823406> |
+| dattes | M. Dhifallah | CC BY-SA 3.0 | <https://commons.wikimedia.org/wiki/File:Dattes_deglet_from_Biskra.jpg> |
+| figue | Living in Monrovia | CC BY-SA 2.0 | <https://www.flickr.com/photos/69166981@N00/3812455440> |
+| pasteque | Kwameghana | CC BY-SA 4.0 | <https://commons.wikimedia.org/wiki/File:Divided_Water_Melon.jpg> |
+| banane | robin_24 | CC BY 2.0 | <https://www.flickr.com/photos/53507547@N06/5129712590> |
+| couscous | Viriditas | CC BY-SA 3.0 | <https://commons.wikimedia.org/wiki/File:Cavities_in_couscous_after_boiling_then_rapidly_cooling.jpeg> |
+| pain-complet | How can I recycle this | CC BY 2.0 | <https://www.flickr.com/photos/87481332@N00/157108084> |
+| flocons-avoine | en:user:Hankwang | Domaine public | <https://commons.wikimedia.org/wiki/File:Rolled_oats.jpg> |
+| riz-complet | jules:stonesoup | CC BY 2.0 | <https://www.flickr.com/photos/58367355@N00/4302326650> |
+| pates-completes | raincrystal | CC BY-SA 2.0 | <https://www.flickr.com/photos/79491776@N00/2109174355> |
+| pomme-de-terre | Lablascovegmenu | CC BY 2.0 | <https://www.flickr.com/photos/35022955@N06/7900483050> |
+| pois-chiches | ella.o | CC BY 2.0 | <https://www.flickr.com/photos/155807330@N05/45508607031> |
+| lentilles | User:Justinc | CC BY-SA 2.0 | <https://commons.wikimedia.org/wiki/File:3_types_of_lentil.jpg> |
+| feves | Habib M'henni | CC BY-SA 3.0 | <https://commons.wikimedia.org/wiki/File:Foul_Mdammis,_Tunisie.jpg> |
+| haricots-blancs | Rasbak | CC BY-SA 3.0 | <https://commons.wikimedia.org/wiki/File:Phaseolus_vulgaris_white_beans,_witte_boon.jpg> |
+| oeufs | Amin | CC BY-SA 4.0 | <https://commons.wikimedia.org/wiki/File:Soft-boiled-egg.jpg> |
+| sardines | Monica_Loirinha | CC BY-SA 2.0 | <https://commons.wikimedia.org/wiki/File:Grilled_Sardines_(28672345768).jpg> |
+| thon | Nacho from Oviedo, España | CC BY 2.0 | <https://commons.wikimedia.org/wiki/File:Bonito_del_Norte_en_aceite_de_oliva.jpg> |
+| daurade | cyclonebill from Copenhagen, Denmark | CC BY-SA 2.0 | <https://commons.wikimedia.org/wiki/File:Dorade_(4834775900).jpg> |
+| poulet | Sharon Chen from Austin, United States | CC BY 2.0 | <https://commons.wikimedia.org/wiki/File:Grilled_Chicken_Breasts_(28905381261).jpg> |
+| agneau | Roger469 | CC BY-SA 4.0 | <https://commons.wikimedia.org/wiki/File:Agnello_arrosto.03.con_patate,verdure_e_aromi_cotto.jpg> |
+| lait | NIAID | CC BY 2.0 | <https://commons.wikimedia.org/wiki/File:Glass_of_Milk_(33657535532).jpg> |
+| yaourt | Rainer Zenz | CC BY-SA 3.0 | <https://commons.wikimedia.org/wiki/File:Joghurt.jpg> |
+| leben | Ukko-wc | CC BY-SA 3.0 | <https://commons.wikimedia.org/wiki/File:Buttermilk-(right)-and-Milk-(left).jpg> |
+| ricotta | fugzu | CC BY 2.0 | <https://commons.wikimedia.org/wiki/File:Ricotta_dome_on_plate_from_the_top.jpg> |
+| huile-olive | Dina Said | CC BY-SA 4.0 | <https://commons.wikimedia.org/wiki/File:Egyptian_Olives.jpg> |
+| amandes | Ivar Leidus | CC BY-SA 4.0 | <https://commons.wikimedia.org/wiki/File:Almonds_-_in_shell,_shell_cracked_open,_shelled,_blanched.jpg> |
+| noix | Ivar Leidus | CC BY-SA 4.0 | <https://commons.wikimedia.org/wiki/File:Walnuts_-_whole_and_open_with_halved_kernel.jpg> |
+| arachides | Vis M | CC BY-SA 4.0 | <https://commons.wikimedia.org/wiki/File:Roasted_peanuts.jpg> |
+| eau | Jnanaranjan sahu | CC BY-SA 4.0 | <https://commons.wikimedia.org/wiki/File:A_Glass_Full_of_Water.jpg> |
+| the-vert | MrsMyer at German Wikipedia | CC BY-SA 3.0 | <https://commons.wikimedia.org/wiki/File:BoneChinaTassemitgr%C3%BCnemTee.JPG> |
+| jus-orange | rawpixel.com | CC0 | <https://commons.wikimedia.org/wiki/File:Orangejuice.jpg> |
+| oignon | Colin | CC BY-SA 3.0 | <https://commons.wikimedia.org/wiki/File:Mixed_onions.jpg> |
+| ail | Dubravko Sorić SoraZG on Flickr | CC BY 2.0 | <https://commons.wikimedia.org/wiki/File:Opened_garlic_bulb_with_garlic_clove.jpg> |
+| citron | Elena Chochkova | CC BY-SA 4.0 | <https://commons.wikimedia.org/wiki/File:P1030323.JPG> |
+| concombre | Stephen Ausmus, USDA ARS | Domaine public | <https://commons.wikimedia.org/wiki/File:ARS_cucumber.jpg> |
+| laitue | Hwaja Götz | CC BY-SA 3.0 | <https://commons.wikimedia.org/wiki/File:60_Jahre_DNA_38.jpg> |
+| aubergine | Joydeep | CC BY-SA 3.0 | <https://commons.wikimedia.org/wiki/File:Solanum_melongena_24_08_2012_(1).JPG> |
+| brocoli | cyclonebill from Copenhagen, Denmark | CC BY-SA 2.0 | <https://commons.wikimedia.org/wiki/File:Broccoli_(4690879117).jpg> |
+| haricots-verts | Simon Speed | CC0 | <https://commons.wikimedia.org/wiki/File:FrenchBeans.JPG> |
+| petits-pois | David Adam Kess | CC BY-SA 4.0 | <https://commons.wikimedia.org/wiki/File:(Pisum_sativum),_A_pea_is_a_most_commonly_green.JPG> |
+| champignons | chris_73 | CC BY-SA 3.0 | <https://commons.wikimedia.org/wiki/File:ChampignonMushroom.jpg> |
+| potiron | Infrogmation of New Orleans | CC BY-SA 3.0 | <https://commons.wikimedia.org/wiki/File:FrenchMarketPumpkinsB.jpg> |
+| avocat | B.navez | CC BY-SA 3.0 | <https://commons.wikimedia.org/wiki/File:Persea_americana_fruit_2.JPG> |
+| fraises | Ivar Leidus | CC BY-SA 4.0 | <https://commons.wikimedia.org/wiki/File:Garden_strawberry_(Fragaria_%C3%97_ananassa)_single2.jpg> |
+| raisin | Vyacheslav Argenberg | CC BY 4.0 | <https://commons.wikimedia.org/wiki/File:Grapes,_Rostov-on-Don,_Russia.jpg> |
+| grenade | Augustus Binu : flickr | CC BY-SA 3.0 | <https://commons.wikimedia.org/wiki/File:Pomegranate_Juice_(2019).jpg> |
+| fromage | Tim Reckmann | CC BY 2.0 | <https://commons.wikimedia.org/wiki/File:International_cheese_platters.jpg> |
+| boeuf | Michael C. Berch, aka MCB at en.wikipedia | CC BY-SA 2.5 | <https://commons.wikimedia.org/wiki/File:Standing-rib-roast.jpg> |
+| dinde | Patrick Fitzgerald from Atlanta, GA, USA | CC BY 2.0 | <https://commons.wikimedia.org/wiki/File:Thanksgiving_Turkey.jpg> |
+| crevettes | rovingI | CC BY 2.0 | <https://commons.wikimedia.org/wiki/File:Spicy_fried_King_Prawns.jpg> |
+| olives | en:User:Nickfraser | CC BY-SA 3.0 | <https://commons.wikimedia.org/wiki/File:Olivesfromjordan.jpg> |
+| miel | Scott Bauer, USDA ARS | Domaine public | <https://commons.wikimedia.org/wiki/File:Runny_hunny.jpg> |
 
 ## 6. Fichiers communs modifiés
 
@@ -360,6 +433,7 @@ Sans l'adresse, seuls les tests sans Apache sont lancés.
 | `gemini_client_test.php` | Réglages, forme de la demande, chaque cas d'erreur de l'API (limites, quota retenu jusqu'à la reprise, clés, modèle saturé et modèles de secours, réflexion, blocage, réponse illisible, région, délai) | — |
 | `assistant_service_test.php` | Accord, validation, mémoire et historique envoyés, aucune identité, séparation entre comptes, erreurs sans enregistrement, limites par compte, urgence, nettoyage et mise en forme des réponses, réponse dans la langue choisie (même pour un message dans une autre langue, et après un changement de langue en cours de conversation), dictée (lecture de l'en-tête WAV, refus avant Gemini, audio envoyé, consignes de transcription, texte et langue reçus, silence, limites de la dictée séparées de celles des messages), suppression, statistiques | MySQL |
 | `programme_generator_test.php` | Programme des règles, programme de Gemini vérifié, seconde chance, repli sur les règles, limite du jour, aliments à éviter | MySQL |
+| `repas_ingredients_test.php` | Photos (fichier, auteur, licence), ingrédients de tous les repas des règles dans les 3 langues, textes libres, aliments sans photo | – |
 | `assistant_http_test.php` | Fichiers protégés, connexion, CSRF, écran et menu de langue, retour sur la conversation après un changement de langue (arabe de droite à gauche), dictée refusée (sans jeton, vide, mal encodée, pas un WAV, plus de 60 s), envoi de la voix annoncé, API complète par Apache, séparation entre comptes, erreurs traduites, journaux sans erreur | Apache, MySQL |
 | `programme_http_test.php` | Formulaire, programme, suivi, accès entre comptes, préparation par Gemini et repli, backoffice | Apache, MySQL |
 
