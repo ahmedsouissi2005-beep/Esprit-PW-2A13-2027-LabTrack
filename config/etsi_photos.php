@@ -62,7 +62,7 @@ return [
     'pates-completes' => ['mots' => ['pates', 'pates completes', 'spaghetti', 'pasta', 'wholewheat pasta', 'معكرونة', 'مقرونة'],
         'auteur' => 'raincrystal', 'licence' => 'CC BY-SA 2.0',
         'source' => 'https://www.flickr.com/photos/79491776@N00/2109174355'],
-    'pomme-de-terre' => ['mots' => ['pomme de terre', 'pommes de terre', 'potato', 'بطاطا', 'بطاطس'],
+    'pomme-de-terre' => ['mots' => ['pomme de terre', 'pommes de terre', 'pdt', 'potato', 'بطاطا', 'بطاطس'],
         'auteur' => 'Lablascovegmenu', 'licence' => 'CC BY 2.0',
         'source' => 'https://www.flickr.com/photos/35022955@N06/7900483050'],
     'pois-chiches' => ['mots' => ['pois chiche', 'pois chiches', 'lablabi', 'chickpea', 'حمص', 'لبلابي'],

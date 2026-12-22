@@ -83,6 +83,7 @@ $cases = [
     ['2 œufs, 1 tranche de pain complet, 1 orange', 'Œufs=2=oeufs|Pain complet=1 tranche=pain-complet|Orange=1=orange'],
     ['Salade de tomates et concombres (150 g) ; yaourt nature 125 g', 'Salade de tomates==tomate|Concombres=150 g=concombre|Yaourt nature=125 g=yaourt'],
     ['Pommes de terre 200 g + haricots verts (100 g)', 'Pommes de terre=200 g=pomme-de-terre|Haricots verts=100 g=haricots-verts'],
+    ['150g daurade, 200g pdt, 150g tomates', 'Daurade=150g=daurade|Pdt=200g=pomme-de-terre|Tomates=150g=tomate'],
     ['Bol : 40 g de flocons d’avoine', 'Flocons d’avoine=40 g=flocons-avoine'],
     ['120 g grilled chicken breast, 1 cup of brown rice, 1 tbsp olive oil', 'Grilled chicken breast=120 g=poulet|Brown rice=1 cup=riz-complet|Olive oil=1 tbsp=huile-olive'],
     ['150 غ من الدجاج، 200 غ من الكسكسي، سلطة خضراء', 'الدجاج=150 غ=poulet|الكسكسي=200 غ=couscous|سلطة خضراء==laitue'],
