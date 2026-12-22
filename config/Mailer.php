@@ -5,9 +5,10 @@
  *
  * - Si un serveur SMTP est configuré dans config/mail.local.php (ex : Gmail avec un
  *   "mot de passe d'application"), l'email est vraiment envoyé.
- * - Sinon (XAMPP n'envoie pas d'emails), il est enregistré dans storage/mails/
+ * - Sinon, sur l'ordinateur de développement (XAMPP n'envoie pas d'emails), il est enregistré dans storage/mails/
  *   sous forme de fichier .eml que l'on ouvre avec Outlook ou le Bloc-notes.
  *   Ce dossier est interdit d'accès depuis le navigateur (storage/.htaccess).
+ * - Site en ligne sans config/mail.local.php : l'envoi échoue et l'erreur est journalisée.
  *
  * config/mail.local.php contient un mot de passe : il n'est JAMAIS publié (.gitignore).
  * Modèle : config/mail.example.php
@@ -28,12 +29,40 @@ class Mailer
             'from'       => 'no-reply@labtrack.tn',
             'from_name'  => 'LabTrack',
         ], is_file($local) ? (array) require $local : []);
+        // Google affiche le mot de passe d'application en 4 groupes : les espaces n'en font pas partie
+        if ($this->config['host'] === 'smtp.gmail.com') {
+            $this->config['password'] = preg_replace('/\s+/', '', (string) $this->config['password']);
+        }
+    }
+
+    /** Un email peut-il partir ? Oui avec un serveur SMTP, ou en local (fichiers .eml) */
+    public function isReady(): bool
+    {
+        return $this->config['host'] !== '' || self::isLocalSite();
+    }
+
+    /** Ordinateur de développement : ligne de commande, localhost ou adresse du réseau local */
+    private static function isLocalSite(): bool
+    {
+        if (PHP_SAPI === 'cli') {
+            return true;
+        }
+        $host = strtolower((string) preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? ''));
+        if ($host === 'localhost' || $host === '[::1]' || preg_match('/\.(localhost|test|local)$/', $host)) {
+            return true;
+        }
+        return filter_var($host, FILTER_VALIDATE_IP) !== false
+            && filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
     }
 
     /** Envoie un email texte (UTF-8). Retourne false en cas d'échec. */
     public function send(string $to, string $subject, string $body): bool
     {
         if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+        if (!$this->isReady()) {
+            error_log('LabTrack Mailer: config/mail.local.php absent, email non envoyé');
             return false;
         }
         $message = $this->buildMessage($to, $subject, $body);

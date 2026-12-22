@@ -2,7 +2,7 @@
 /**
  * views/front/forgot_password.php
  * Mot de passe oublié, étape 1 : saisir son email pour recevoir un code (valable 5 minutes).
- * Variables : $pageTitle, $currentPage = 'forgot_password', $errors, $oldEmail
+ * Variables : $pageTitle, $currentPage = 'forgot_password', $errors, $flash, $oldEmail
  */
 ?>
 <!DOCTYPE html>
@@ -36,6 +36,10 @@
                     <img src="assets/front/images/logo-labtrack.png" alt="LabTrack" class="lt-card-logo">
                     <h2 class="mb-2 title-color"><?= $t['forgot_title'] ?></h2>
                     <p class="mb-4"><?= $t['forgot_intro'] ?></p>
+
+                    <?php if (!empty($flash)): ?>
+                        <div class="alert alert-<?= $flash['type'] === 'success' ? 'success' : 'warning' ?>"><?= e($t[$flash['message']] ?? '') ?></div>
+                    <?php endif; ?>
 
                     <?php if (!empty($errors)): ?>
                         <div class="alert alert-danger">

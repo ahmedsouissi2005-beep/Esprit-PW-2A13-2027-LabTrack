@@ -6,7 +6,7 @@ Résultat : le site accessible à `https://<nom>.infinityfreeapp.com` (ou un aut
 > Utilisez des comptes et des bilans **de démonstration** uniquement.
 
 > **Limites de l'offre gratuite.** InfinityFree bloque en général les connexions vers d'autres serveurs :
-> l'assistant Gemini (« Et si… », analyses), l'envoi d'e-mails par Gmail et l'import d'articles
+> l'import d'articles et l'envoi d'e-mails par Gmail (à tester après l'étape « Activer les e-mails »)
 > risquent de ne pas fonctionner. Le reste du site (comptes, rappels, dossier médical, famille, infos) fonctionne.
 
 ---
@@ -75,6 +75,20 @@ InfinityFree autorise bien les appels vers l'API Gemini (vérifié le 15/12/2026
    ```
 
 Ils restent protégés en ligne (`/config/` renvoie 403).
+
+### Activer les e-mails (code « mot de passe oublié »)
+
+Sans `config/mail.local.php` sur le serveur, aucun e-mail ne part et le site affiche une erreur d'envoi.
+
+1. Compte Google > Sécurité : activer la validation en 2 étapes, puis créer un **mot de passe d'application**.
+2. Copier `config/mail.example.php` en `deploy/htdocs/config/mail.local.php` et remplir `username` et `password`.
+3. Envoyer ce fichier :
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File docs\envoyer_ftp.ps1 -Utilisateur if0_XXXXXXXX -Fichiers config\mail.local.php
+   ```
+
+4. Demander un code sur le site avec un compte existant. En cas d'échec, essayer `'port' => 465` et `'encryption' => 'ssl'`.
 
 ## 5. Activer le HTTPS
 
