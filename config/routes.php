@@ -10,7 +10,8 @@ return [
     'login'        => ['AuthController', 'loginPage'],
     'register'     => ['AuthController', 'registerPage'],
     'forgot_password' => ['AuthController', 'forgotPasswordPage'], // mot de passe oublié : demande du code
-    'reset_password'  => ['AuthController', 'resetPasswordPage'],  // code reçu (5 min) + nouveau mot de passe
+    'reset_code'      => ['AuthController', 'resetCodePage'],      // saisie du code reçu (5 min), animée
+    'reset_password'  => ['AuthController', 'resetPasswordPage'],  // nouveau mot de passe, après un code correct
     'logout'       => ['AuthController', 'logoutAction'],
     'dashboard'    => ['AuthController', 'dashboard'],
     'profile'      => ['AuthController', 'profile'],

@@ -112,25 +112,75 @@ class AuthController extends Controller
             $errors = $this->requestResetCode($_POST);
             if (empty($errors)) {
                 self::setFlash('success', 'msg_reset_sent');
-                $this->redirect('reset_password');
+                $this->redirect('reset_code');
             }
         }
         $this->renderFront('forgot_password', [
             'pageTitle'   => $this->t['forgot_title'] . ' - LabTrack',
             'currentPage' => 'forgot_password',
             'errors'      => $errors,
+            'flash'       => self::pullFlash(),
             'oldEmail'    => $_POST['email'] ?? ($_SESSION['reset_email'] ?? ''),
         ]);
     }
 
-    /** Mot de passe oublié (étape 2) : code reçu + nouveau mot de passe */
+    /**
+     * Mot de passe oublié (étape 2) : saisie du code reçu, seule sur sa page.
+     * assets/front/js/reset-code.js envoie le code en arrière-plan (réponse JSON) pour jouer
+     * l'animation ; sans JavaScript, le formulaire classique fonctionne aussi.
+     */
+    public function resetCodePage(): void
+    {
+        if (self::isAuthenticated()) {
+            $this->redirect(self::homeFor());
+        }
+        if ($this->resetVerifiedUserId() !== null) {
+            $this->redirect('reset_password');
+        }
+        if (empty($_SESSION['reset_email'])) {
+            $this->redirect('forgot_password');
+        }
+        $errors = [];
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $result = $this->verifyResetCode($_POST);
+            if (($_POST['ajax'] ?? '') === '1') {
+                header('Content-Type: application/json; charset=utf-8');
+                header('Cache-Control: no-store');
+                echo json_encode($result, JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+            if ($result['ok']) {
+                $this->redirect('reset_password');
+            }
+            $errors = [$result['error']];
+        }
+        // Compte à rebours affiché : calculé depuis l'heure d'envoi gardée en session,
+        // pour se comporter de la même façon que l'email existe ou non.
+        $elapsed = time() - (int) ($_SESSION['reset_sent_at'] ?? 0);
+        $this->renderFront('reset_code', [
+            'pageTitle'   => $this->t['code_title'] . ' - LabTrack',
+            'currentPage' => 'reset_code',
+            'errors'      => $errors,
+            'flash'       => self::pullFlash(),
+            'resetEmail'  => $_SESSION['reset_email'],
+            'secondsLeft' => max(0, self::RESET_CODE_MINUTES * 60 - $elapsed),
+        ]);
+    }
+
+    /** Mot de passe oublié (étape 3) : nouveau mot de passe, seulement après un code correct */
     public function resetPasswordPage(): void
     {
         if (self::isAuthenticated()) {
             $this->redirect(self::homeFor());
         }
-        if (empty($_SESSION['reset_email'])) {
-            $this->redirect('forgot_password');
+        if ($this->resetVerifiedUserId() === null) {
+            // Code déjà validé mais délai dépassé : il faut redemander un code
+            if (isset($_SESSION['reset_verified'])) {
+                unset($_SESSION['reset_verified']);
+                self::setFlash('warning', 'err_reset_session');
+                $this->redirect('forgot_password');
+            }
+            $this->redirect(empty($_SESSION['reset_email']) ? 'forgot_password' : 'reset_code');
         }
         $errors = [];
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -140,20 +190,12 @@ class AuthController extends Controller
                 $this->redirect('login');
             }
         }
-        // Compte à rebours affiché : calculé depuis l'heure d'envoi gardée en session,
-        // pour se comporter de la même façon que l'email existe ou non.
-        $elapsed = time() - (int) ($_SESSION['reset_sent_at'] ?? 0);
         $this->renderFront('reset_password', [
             'pageTitle'   => $this->t['reset_title'] . ' - LabTrack',
             'currentPage' => 'reset_password',
             'errors'      => $errors,
-            'flash'       => self::pullFlash(),
-            'resetEmail'  => $_SESSION['reset_email'],
-            'secondsLeft' => max(0, self::RESET_CODE_MINUTES * 60 - $elapsed),
         ]);
     }
-
-    
 
     /** Changer la langue puis revenir à la page d'origine */
     public function changeLang(): void
@@ -162,7 +204,7 @@ class AuthController extends Controller
             $this->setLang($_POST);
         }
         // Liste blanche des pages de retour : pas de redirection libre
-        $allowedBack = ['home', 'login', 'register', 'forgot_password', 'reset_password', 'dashboard', 'profile', 'admin', 'admin_users',
+        $allowedBack = ['home', 'login', 'register', 'forgot_password', 'reset_code', 'reset_password', 'dashboard', 'profile', 'admin', 'admin_users',
             'family', 'family_view', 'family_member', 'family_card', 'urgence', 'rappels', 'rappel_form', 'rdv_form', 'rappels_print',
             'dossier', 'dossier_edit', 'dossier_entry', 'admin_dossiers',
             'analyses', 'scan_bilan', 'analyse_bilan', 'analyse_compare', 'admin_analyses',
@@ -1281,6 +1323,8 @@ class AuthController extends Controller
     public const RESET_CODE_MINUTES    = 5;
     private const RESET_MAX_ATTEMPTS   = 5;
     private const RESET_RESEND_SECONDS = 60;
+    /** Temps laissé pour choisir le nouveau mot de passe après un code correct */
+    private const RESET_VERIFIED_MINUTES = 10;
 
     /**
      * Table des codes, créée automatiquement si elle n'existe pas encore
@@ -1310,6 +1354,12 @@ class AuthController extends Controller
         $email = trim($post['email'] ?? '');
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return [$this->t['err_email']];
+        }
+        // Site en ligne sans config/mail.local.php : on le dit (à tous, inscrits ou non)
+        // au lieu d'annoncer un code qui ne partira jamais.
+        if (!(new Mailer())->isReady()) {
+            error_log('LabTrack Mailer: config/mail.local.php absent, aucun email ne peut partir');
+            return [$this->t['err_mail_send']];
         }
 
         $this->ensureResetTable();
@@ -1342,6 +1392,7 @@ class AuthController extends Controller
 
         $_SESSION['reset_email']   = $email;
         $_SESSION['reset_sent_at'] = time();
+        unset($_SESSION['reset_verified']); // nouvelle demande : le code devra être vérifié
         return [];
     }
 
@@ -1354,28 +1405,32 @@ class AuthController extends Controller
         return (new Mailer())->send($user->getEmail(), $t['reset_mail_subject'], $body);
     }
 
-    /** Étape 2 : vérifie le code (5 minutes, 5 essais) puis change le mot de passe */
-    public function resetPassword(array $post): array
+    /** Compte dont le code vient d'être validé dans CETTE session, sinon null */
+    private function resetVerifiedUserId(): ?int
     {
-        if (!$this->verifyCsrfToken($post['csrf_token'] ?? null)) {
-            return [$this->t['err_csrf']];
+        $verified = $_SESSION['reset_verified'] ?? null;
+        if (!is_array($verified) || time() - (int) $verified['at'] > self::RESET_VERIFIED_MINUTES * 60) {
+            return null;
         }
-        $code    = trim($post['code'] ?? '');
-        $new     = $post['new_password'] ?? '';
-        $confirm = $post['new_password_confirm'] ?? '';
+        return (int) $verified['user_id'];
+    }
 
+    /**
+     * Étape 2 : vérifie le code (5 minutes, 5 essais).
+     * @return array ok ; en cas d'échec : error (message), wrong (code faux : carreaux rouges)
+     *               et final (code annulé ou expiré : il faut en demander un autre)
+     */
+    public function verifyResetCode(array $post): array
+    {
+        $fail = fn(string $key, bool $wrong = true, bool $final = false): array
+            => ['ok' => false, 'error' => $this->t[$key], 'wrong' => $wrong, 'final' => $final];
+
+        if (!$this->verifyCsrfToken($post['csrf_token'] ?? null)) {
+            return $fail('err_csrf', false);
+        }
+        $code = is_string($post['code'] ?? null) ? trim($post['code']) : '';
         if (!preg_match('/^\d{6}$/', $code)) {
-            return [$this->t['err_reset_code']];
-        }
-        $errors = [];
-        if (strlen($new) < 8) {
-            $errors[] = $this->t['err_password_length'];
-        }
-        if ($new !== $confirm) {
-            $errors[] = $this->t['err_password_match'];
-        }
-        if (!empty($errors)) {
-            return $errors;
+            return $fail('err_reset_code');
         }
 
         $this->ensureResetTable();
@@ -1391,35 +1446,65 @@ class AuthController extends Controller
             $row = $stmt->fetch();
         }
         if (!$user || !$row) {
-            return [$this->t['err_reset_code']];
+            return $fail('err_reset_code');
         }
 
         $delete = $this->db->prepare('DELETE FROM password_reset WHERE user_id = :id');
         if (!(int) $row['still_valid']) {
             $delete->execute(['id' => $user->getId()]);
-            return [$this->t['err_reset_expired']];
+            return $fail('err_reset_expired', true, true);
         }
         if (!password_verify($code, $row['code_hash'])) {
             // Au 5e mauvais code, le code est détruit : il faut en demander un autre
             if ((int) $row['attempts'] + 1 >= self::RESET_MAX_ATTEMPTS) {
                 $delete->execute(['id' => $user->getId()]);
-                return [$this->t['err_reset_attempts']];
+                return $fail('err_reset_attempts', true, true);
             }
             $this->db->prepare('UPDATE password_reset SET attempts = attempts + 1 WHERE user_id = :id')
                 ->execute(['id' => $user->getId()]);
-            return [$this->t['err_reset_code']];
+            return $fail('err_reset_code');
         }
 
-        // Code correct : nouveau mot de passe haché, compte débloqué, et toute
-        // session ouverte ailleurs est fermée (session_token remis à NULL).
+        // Code correct : il ne sert qu'une seule fois. Seule cette session peut
+        // maintenant choisir le nouveau mot de passe, pendant 10 minutes.
+        $delete->execute(['id' => $user->getId()]);
+        session_regenerate_id(true);
+        $_SESSION['reset_verified'] = ['user_id' => $user->getId(), 'at' => time()];
+        return ['ok' => true];
+    }
+
+    /** Étape 3 : enregistre le nouveau mot de passe (code déjà validé par verifyResetCode) */
+    public function resetPassword(array $post): array
+    {
+        if (!$this->verifyCsrfToken($post['csrf_token'] ?? null)) {
+            return [$this->t['err_csrf']];
+        }
+        $userId = $this->resetVerifiedUserId();
+        if ($userId === null) {
+            return [$this->t['err_reset_session']];
+        }
+        $new     = $post['new_password'] ?? '';
+        $confirm = $post['new_password_confirm'] ?? '';
+        $errors = [];
+        if (!is_string($new) || strlen($new) < 8) {
+            $errors[] = $this->t['err_password_length'];
+        }
+        if ($new !== $confirm) {
+            $errors[] = $this->t['err_password_match'];
+        }
+        if (!empty($errors)) {
+            return $errors;
+        }
+
+        // Nouveau mot de passe haché, compte débloqué, et toute session
+        // ouverte ailleurs est fermée (session_token remis à NULL).
         $stmt = $this->db->prepare(
             'UPDATE utilisateur SET password = :password, failed_attempts = 0,
                     locked_until = NULL, session_token = NULL WHERE id = :id'
         );
-        $stmt->execute(['password' => password_hash($new, PASSWORD_DEFAULT), 'id' => $user->getId()]);
-        $delete->execute(['id' => $user->getId()]); // un code ne sert qu'une seule fois
+        $stmt->execute(['password' => password_hash($new, PASSWORD_DEFAULT), 'id' => $userId]);
 
-        unset($_SESSION['reset_email'], $_SESSION['reset_sent_at']);
+        unset($_SESSION['reset_email'], $_SESSION['reset_sent_at'], $_SESSION['reset_verified']);
         session_regenerate_id(true);
         return [];
     }

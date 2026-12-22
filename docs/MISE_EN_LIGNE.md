@@ -6,8 +6,7 @@ Résultat : le site accessible à `https://<nom>.infinityfreeapp.com` (ou un aut
 > Utilisez des comptes et des bilans **de démonstration** uniquement.
 
 > **Limites de l'offre gratuite.** InfinityFree bloque en général les connexions vers d'autres serveurs :
-> l'assistant Gemini (« Et si… », analyses), l'envoi d'e-mails par Gmail et l'import d'articles
-> risquent de ne pas fonctionner. Le reste du site (comptes, rappels, dossier médical, famille, infos) fonctionne.
+> l'import d'articles risque de ne pas fonctionner. L'envoi d'e-mails par Gmail fonctionne (étape « Activer les e-mails »). Le reste du site (comptes, rappels, dossier médical, famille, infos) fonctionne.
 
 ---
 
@@ -75,6 +74,23 @@ InfinityFree autorise bien les appels vers l'API Gemini (vérifié le 15/12/2026
    ```
 
 Ils restent protégés en ligne (`/config/` renvoie 403).
+
+### Activer les e-mails (code « mot de passe oublié »)
+
+Sans `config/mail.local.php` sur le serveur, aucun e-mail ne part et le site affiche une erreur d'envoi.
+
+1. Compte Google > Sécurité : activer la validation en 2 étapes, puis créer un **mot de passe d'application**.
+2. Copier `config/mail.example.php` en `deploy/htdocs/config/mail.local.php` et remplir `username` et `password`.
+3. Envoyer ce fichier :
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File docs\envoyer_ftp.ps1 -Utilisateur if0_XXXXXXXX -Fichiers config\mail.local.php
+   ```
+
+4. Demander un code sur le site avec un compte existant. Les ports 587 et 465 sont essayés automatiquement.
+   En cas d'échec, la cause est à la dernière ligne de `htdocs/storage/mails/journal.log` (gestionnaire de fichiers).
+
+Si le FTP ne répond pas (`server response timeout`), envoyer les fichiers avec le **File Manager** d'InfinityFree.
 
 ## 5. Activer le HTTPS
 
