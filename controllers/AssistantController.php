@@ -195,9 +195,4 @@ class AssistantController extends WhatIfController
         echo json_encode($body, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
-
-    private function me(): int
-    {
-        return (int) ($_SESSION['user_id'] ?? 0);
-    }
 }

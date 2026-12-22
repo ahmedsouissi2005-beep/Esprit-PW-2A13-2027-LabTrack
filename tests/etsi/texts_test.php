@@ -71,6 +71,7 @@ foreach ([
     'models/ConversationModel.php',
     'models/MessageModel.php',
     'models/ProgrammeModel.php',
+    'models/RepasIngredients.php',
     'models/SuiviModel.php',
     'views/back/pages/etsi_admin.php',
     'views/back/pages/etsi_aliment_form.php',
@@ -80,6 +81,7 @@ foreach ([
     'views/front/etsi/etsi_programme_form.php',
     'views/front/etsi/etsi_programme_page.php',
     'views/front/etsi/etsi_programme_print.php',
+    'views/front/etsi/etsi_repas.php',
     'views/front/etsi/etsi_suivi.php',
     'views/front/etsi/module_nav.php',
 ] as $rel) {
