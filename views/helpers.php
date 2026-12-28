@@ -124,3 +124,16 @@ function memberAvatar(MembreModel $member, string $color, string $extraClass = '
     }
     return '<span class="' . e($class) . '" style="background:' . e($color) . '" aria-hidden="true">' . e(initials($member->getNom())) . '</span>';
 }
+
+/**
+ * Adresse email protégée des robots collecteurs (anti-spam) : l'adresse n'est jamais écrite d'un
+ * seul tenant dans le HTML. labtrack.js la recolle à l'affichage (lien mailto: cliquable) ;
+ * sans JavaScript, le visiteur lit « contact [at] labtrack.tn ».
+ * $before : HTML placé avant le texte (icône), déjà sûr.
+ */
+function obfuscatedEmail(string $email, string $before = ''): string
+{
+    [$user, $domain] = array_pad(explode('@', $email, 2), 2, '');
+    return '<a class="lt-mail" href="#" data-u="' . e(strrev($user)) . '" data-d="' . e(strrev($domain)) . '">'
+        . $before . '<span class="lt-mail-text">' . e($user) . ' [at] ' . e($domain) . '</span></a>';
+}

@@ -506,3 +506,17 @@ CREATE TABLE IF NOT EXISTS article_ia (
     CONSTRAINT fk_article_ia FOREIGN KEY (article_id) REFERENCES article(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ------------------------------------------------------------
+-- Limitation de débit (anti-robots, config/BotGuard.php) : nombre de requêtes par adresse IP
+-- et par fenêtre de temps. L'IP n'est jamais enregistrée en clair (empreinte SHA-256).
+-- Table créée automatiquement au premier usage ; les fenêtres terminées sont effacées.
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS rate_limit (
+    bucket       VARCHAR(40) NOT NULL,
+    ip_hash      CHAR(64) NOT NULL,
+    window_start INT UNSIGNED NOT NULL,
+    expires_at   INT UNSIGNED NOT NULL,
+    hits         INT UNSIGNED NOT NULL DEFAULT 0,
+    PRIMARY KEY (bucket, ip_hash, window_start),
+    INDEX idx_rate_expires (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

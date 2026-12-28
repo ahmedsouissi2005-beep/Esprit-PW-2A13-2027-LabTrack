@@ -58,7 +58,7 @@
                             <i class="icofont-email mr-3"></i>
                             <span class="h6 mb-0">Contact</span>
                         </div>
-                        <h4 class="mt-2"><a href="mailto:contact@labtrack.tn">contact@labtrack.tn</a></h4>
+                        <h4 class="mt-2"><?= obfuscatedEmail('contact@labtrack.tn') ?></h4>
                     </div>
                 </div>
             </div>

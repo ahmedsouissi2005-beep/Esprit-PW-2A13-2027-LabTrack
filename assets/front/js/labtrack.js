@@ -94,4 +94,18 @@
     var timer = setInterval(tick, 1000);
     tick();
   });
+
+  // Email protégé des robots (views/helpers.php, obfuscatedEmail) : l'adresse est écrite à l'envers
+  // dans deux attributs séparés ; on la recolle ici pour l'afficher et la rendre cliquable.
+  function reverse(s) {
+    return (s || '').split('').reverse().join('');
+  }
+  document.querySelectorAll('a.lt-mail[data-u][data-d]').forEach(function (link) {
+    var address = reverse(link.getAttribute('data-u')) + '@' + reverse(link.getAttribute('data-d'));
+    link.setAttribute('href', 'mailto:' + address);
+    var text = link.querySelector('.lt-mail-text');
+    if (text) {
+      text.textContent = address;
+    }
+  });
 })();

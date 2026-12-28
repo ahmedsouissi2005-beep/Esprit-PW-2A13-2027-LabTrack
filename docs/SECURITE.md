@@ -42,6 +42,11 @@ Ce document résume comment le module Gestion des utilisateurs applique le works
 | Dossier médical : admin qui consulte en cachette | Chaque consultation ou modification par un admin est enregistrée (`dossier_acces`) et affichée au patient sur sa page | `AdminDossierController`, `logAdminAccess()` |
 | Dossier d'un profil à charge | Seuls le gestionnaire et les aidants de sa famille peuvent l'ouvrir (« Dossier de : » vérifié côté serveur, comme les Rappels) | `DossierController::ownersFor()`, `currentOwner()` |
 | Admin trop curieux | Le backoffice des familles montre les membres et rôles, jamais les données de santé ni le contenu des messages | `adminFamilies()`, `adminFamily()` |
+| Essais de mots de passe sur beaucoup de comptes (credential stuffing) | **Limitation de débit par adresse IP** : 20 connexions / 5 min, 5 inscriptions / 10 min, 10 demandes « mot de passe oublié » / 15 min ; au-delà, réponse **429** + `Retry-After` (JSON pour les appels JavaScript) ; l'IP n'est enregistrée que sous forme d'empreinte SHA-256 | `config/BotGuard.php`, `config/security.php`, table `rate_limit` |
+| Aspiration du site, abus de l'IA | Limite par IP sur toutes les pages (600 / min), sur les appels à l'IA (60 / min) et sur la carte d'urgence publique (30 / min) | `config/security.php` |
+| Robots d'IA (collecte de contenu) | `robots.txt` leur interdit tout le site ; ceux qui annoncent leur nom (GPTBot, CCBot, PerplexityBot…) reçoivent **403** ; les autres relèvent de Cloudflare (Bot Fight Mode, AI Crawl Control, voir `docs/CLOUDFLARE.md`) | `robots.txt`, `BotGuard::blockAiBots()` |
+| Pages privées dans les moteurs de recherche | En-tête `X-Robots-Tag: noindex, nofollow` sur toutes les pages sauf accueil, connexion et inscription | `BotGuard::robotsHeader()` |
+| Email de contact ramassé par les robots (spam) | Adresse jamais écrite d'un seul tenant dans le HTML (deux attributs à l'envers), recollée par `labtrack.js` | `obfuscatedEmail()`, `assets/front/js/labtrack.js` |
 
 ## Scénarios de test
 
