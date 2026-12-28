@@ -30,7 +30,7 @@ This project was developed as part of the **Web Technologies Project (Projet Web
 
 **The problem.** Blood test reports are full of technical terms, treatments and appointments get forgotten, health misinformation spreads on social networks, medical documents are scattered between paper, photos and memory, and each family member is followed separately.
 
-**The answer.** LabTrack brings six health features together in one bilingual platform (Arabic, French, plus English), adapted to the Tunisian context: local laboratory units, available medicines and CNAM.
+**The answer.** LabTrack brings six health features together in one trilingual platform (Arabic, French and English), adapted to the Tunisian context: local laboratory units, available medicines and CNAM.
 
 ## Features
 
@@ -57,6 +57,13 @@ This project was developed as part of the **Web Technologies Project (Projet Web
 - Input validation on every form: in **PHP** on the server (always) and in **JavaScript** in the browser (`assets/js/form-validation.js`, messages in the current language)
 - Security: prepared statements (SQL injection), `password_hash()` / bcrypt, output escaping and Content-Security-Policy (XSS), CSRF tokens on every form, `session_regenerate_id()`, HttpOnly/SameSite cookies, role check on every protected page
 
+**Reminders & visits module in detail**
+
+- Personal space (`index.php?page=rappels`) with six tabs: overview, my medicines, my reminders, appointments, medical notebook and history. Each notebook note is linked to one of the user's appointments.
+- Back office (`index.php?page=admin_rappels`): the admin selects a patient account, then the exact owner (the account itself or one of its dependent profiles), and can add, view, edit and delete medicines, doses and appointments
+- Every admin action checks the admin role and the CSRF token, uses prepared statements and is limited to the selected owner
+- Deleting a medicine also deletes its doses; deleting an appointment keeps the notebook notes and only removes their link
+
 ## Tech Stack
 
 ### Frontend
@@ -70,6 +77,7 @@ This project was developed as part of the **Web Technologies Project (Projet Web
 - **PHP 8** (no framework), MVC architecture
 - **MySQL** with PDO
 - Apache (XAMPP / WAMP)
+- **Google Gemini** API (free tier, optional), called from the server only, for the AI assistants
 
 ## Architecture
 
@@ -81,30 +89,34 @@ The project follows the **MVC** pattern with a single entry point and a routing 
 ```
 LabTrack/
 ├── index.php                  Single entry point: session security, HTTP headers, routing
+├── import_articles.php        Command line import of the official health articles
 ├── config/
 │   ├── database.php           PDO connection (Singleton)
 │   ├── routes.php             ?page=key  =>  [Controller, method]
-│   └── lang/                  Interface texts: fr.php, ar.php, en.php
+│   ├── *example*             Templates for the email and Gemini settings (ai, mail, etsi.env)
+│   └── lang/                  Interface texts: fr.php, ar.php, en.php + one folder per module
 ├── controllers/
 │   ├── Controller.php         Base controller: render() (back office), renderFront() (front office)
-│   ├── AuthController.php     Accounts, sessions, roles, language, CSRF (all business logic)
-│   └── AdminController.php    Back office pages (admin role only)
-├── models/
-│   └── UserModel.php          User entity: private attributes + getters/setters
+│   ├── AuthController.php     Accounts, sessions, roles, language, CSRF
+│   ├── AdminController.php    Back office: dashboard and users (admin role only)
+│   ├── AnalyseController.php  Blood tests
+│   ├── RappelController.php   Reminders & visits
+│   ├── InfoController.php     Health news & alerts (back office: AdminInfoController.php)
+│   ├── DossierController.php  Medical record (back office: AdminDossierController.php)
+│   ├── AssistantController.php, ProgrammeController.php, CoachAdminController.php   "What if…"
+│   └── FamilyController.php   Family space
+├── models/                    Entities (UserModel, BilanModel, RappelModel, ArticleModel, DossierModel, FamilleModel…)
 ├── views/
 │   ├── helpers.php            e(), navActive(), isActive(), initials()
-│   ├── front/                 Front office (Novena)
-│   │   ├── includes/          head, spinner, navbar, footer, scripts
-│   │   └── home, login, register, user_space, profile
-│   └── back/                  Back office (Registrar)
-│       ├── layout.php         Assembles the partials around $content
-│       ├── partials/          head, sidebar, header, footer, scripts
-│       └── pages/             dashboard, users, users_scripts
-├── assets/
-│   ├── front/                 Novena CSS/JS/plugins/images + labtrack.css / labtrack.js
-│   └── back/                  Registrar CSS/JS + labtrack.css, admin.js, users.js
-├── docs/                      Screenshots and security workshop notes
-├── database.sql               Database, users table and test admin account
+│   ├── front/                 Front office pages (Novena), with includes/ for the shared parts
+│   ├── back/                  Back office (Registrar): layout.php, partials/, pages/
+│   └── partials/              Blocks shared by several pages
+├── assets/                    front/ (Novena), back/ (Registrar), css/ and js/ of the modules
+├── database/                  Migrations and starting catalogue of the "What if…" module
+├── database.sql               Database, tables and test admin account
+├── storage/                   Uploaded files, not directly accessible from the browser
+├── tests/etsi/                Automated tests of the "What if…" module
+├── docs/                      Module documentation, demo data, screenshots
 └── LICENSE
 ```
 
@@ -123,9 +135,15 @@ LabTrack/
 
 `password_reset` (forgot password): `user_id` (foreign key), `code_hash` (the 6-digit code, hashed), `expires_at` (sending time + 5 minutes), `attempts` (wrong codes, max 5). Created automatically the first time it is used.
 
-Reminders & visits: `rappel_medicament` (medicine, dose, frequency 1-6 doses a day, one time per dose, start/end dates), `prise_medicament` (one row per reminder, day and dose time: taken / missed, who ticked it), `rendez_vous` (reason, date, doctor, place, status planned / done / cancelled, email reminder sent). Each row belongs to an account (`user_id`) or a dependent profile (`membre_id`).
+Reminders & visits: `rappel_medicament` (medicine, dose, frequency 1-6 doses a day, one time per dose, start/end dates), `prise_medicament` (one row per reminder, day and dose time: taken / missed, who ticked it), `rendez_vous` (reason, date, doctor, place, status planned / done / cancelled, email reminder sent). Each row belongs to an account (`user_id`) or a dependent profile (`membre_id`). `carnet_medical`: notes of the medical notebook, linked to an appointment.
 
 Medical record: `dossier_medical` (one per patient: blood group, allergies, chronic diseases, emergency contact) and `entree_medicale` (journal: test result, medicine, symptom, sleep, food, sport, visit, note). Demo data: `docs/dossier_demo.sql`.
+
+Blood tests: `bilan_sanguin` (one report), `bilan_resultat` (its values) and `bilan_ia` (AI explanations).
+
+Health news & alerts: `article`, `favori`, `alerte`, `alerte_lue` and `article_ia`.
+
+"What if…": tables starting with `etsi_ia_` (assistant) and `etsi_coach_` (wellness programme, tracking, food catalogue). They are created by the migrations in `database/migrations/`, not by `database.sql`.
 
 Family space: `famille`, `famille_membre` (account or dependent profile, role, sharing consent), `famille_invitation` (48 h), `famille_message`, `fiche_urgence` (emergency card, QR token), `famille_tentative` (wrong codes). See [docs/FAMILY_SPACE.md](docs/FAMILY_SPACE.md), including the columns the family space reads from the other modules.
 
@@ -133,7 +151,7 @@ Family space: `famille`, `famille_membre` (account or dependent profile, role, s
 
 ### Prerequisites
 
-- [XAMPP](https://www.apachefriends.org/) or [WAMP](https://www.wampserver.com/) (PHP 8.0 or later, MySQL, Apache)
+- [XAMPP](https://www.apachefriends.org/) or [WAMP](https://www.wampserver.com/) (PHP 8.1 or later with the curl extension, MySQL, Apache)
 - Git
 
 ### Installation
@@ -152,7 +170,7 @@ Family space: `famille`, `famille_membre` (account or dependent profile, role, s
 3. Create the database:
    * Open `http://localhost/phpmyadmin`
    * Go to the **SQL** tab (or **Import**) and run `database.sql`.
-   * This creates the `labtrack` database, the `utilisateur` table and a test admin account.
+   * This creates the `labtrack` database, its tables and a test admin account. The tables of the "What if…" module are created automatically the first time the module is opened.
 
 4. If needed, edit the MySQL user and password in `config/database.php`.
 
@@ -162,7 +180,21 @@ Family space: `famille`, `famille_membre` (account or dependent profile, role, s
    http://localhost/Esprit-PW-2A13-2027-LabTrack/index.php
    ```
 
-> **How the module was built:** `main` started with the documentation and the template assets only.
+6. Optional settings (these files are ignored by Git, never publish them):
+   * **AI assistants:** copy `config/ai.example.php` to `config/ai.local.php` and paste a free [Google AI Studio](https://aistudio.google.com/apikey) key. The "What if…" module can have its own key in `config/etsi.env` (template: `config/etsi.env.example`).
+   * **Real emails:** copy `config/mail.example.php` to `config/mail.local.php`.
+
+### Tests
+
+The "What if…" module has automated tests. They use a simulated Gemini server and never call the real one:
+
+```bash
+php tests/etsi/run_all.php
+```
+
+Add the local address of `index.php` as an argument to also run the HTTP tests (Apache and MySQL started).
+
+> **How the user management module was built:** `main` started with the documentation and the template assets only.
 > Each member brought their part on their own branch through a Pull Request (all merged).
 > Ismail, Fadi and Yassine merged into `feature/security-sessions`, which was merged into `main` last.
 >
@@ -177,7 +209,7 @@ Family space: `famille`, `famille_membre` (account or dependent profile, role, s
 
 ## Usage
 
-**Test admin account:** `admin@labtrack.tn` / `Admin@1234`
+**Test admin account (local installation only, change the password on any public server):** `admin@labtrack.tn` / `Admin@1234`
 
 | URL (`index.php?page=…`) | Access | What it does |
 |---|---|---|
@@ -189,10 +221,14 @@ Family space: `famille`, `famille_membre` (account or dependent profile, role, s
 | `avatar` | Logged-in users | Profile picture of any account (`&id=`), visible to every logged-in member |
 | `admin` | Admin only | Back office dashboard |
 | `admin_users` | Admin only | Search accounts, change a role, delete an account |
+| `analyses` | Logged-in users | Blood tests: reports, latest values, comparison; `scan_bilan` = read a new report |
+| `admin_analyses` | Admin only | Blood tests: figures only |
+| `infos`, `info_favorites`, `info_alerts` | Logged-in users | Health articles (search, filters), favourites and alerts |
+| `admin_articles`, `admin_alerts` | Admin only | Articles (list, import, add / edit / delete) and alerts |
 | `rappels` | Logged-in users | Reminders & visits: today's doses, medicines, appointments (search), 30-day history (`&tab=`, `&owner=`) |
 | `rappel_form`, `rdv_form` | Logged-in users | Add or edit a medicine reminder / an appointment, for yourself or a dependent profile you manage |
 | `rappels_print` | Logged-in users | Printable medication plan with boxes to tick for the week |
-| `admin_rappels` | Admin only | Reminders and appointments: numbers only (no medicine names) |
+| `admin_rappels` | Admin only | Reminders & visits: select an account or a dependent profile, then add, edit or delete medicines, doses and appointments |
 | `dossier` | Logged-in users | Medical record: essentials, journal (filters, search), test results and trends; `dossier_consult` = read-only view for the doctor |
 | `admin_dossiers` | Admin only | Medical records: list, search, filters, add / edit / delete |
 | `family`, `family_view` | Logged-in users | Family space: my families, invitations received, family dashboard (overview, members, calendar, statistics, messages) |
@@ -236,7 +272,7 @@ Family space: `famille`, `famille_membre` (account or dependent profile, role, s
 | Fatma | Back office pages | [@bouattourfatma12-debug](https://github.com/bouattourfatma12-debug) |
 | Yassine | Validation & translations | [@idc01-ux](https://github.com/idc01-ux) |
 
-**LabTrack modules (next steps)**
+**LabTrack modules: who did what**
 
 | Member | Module |
 |---|---|
@@ -290,27 +326,3 @@ Targeted UN Sustainable Development Goals: **SDG 3** Good health and well-being 
 This project is licensed under the **MIT License**. See the [LICENSE](./LICENSE) file for details.
 
 The MIT License lets anyone use, copy, modify and redistribute the code, including for commercial purposes, as long as the copyright notice and the license text are kept. The software is provided "as is", without warranty. The third-party templates keep their own licenses (Novena: MIT, see `assets/front/LICENSE-novena.txt`; Registrar: see `assets/back/README-registrar.txt`).
-
-
-## Espace personnel — Rappels et visites
-
-Après connexion, ouvrir `index.php?page=rappels` pour accéder au nouvel espace personnel :
-Vue d'ensemble, Mes médicaments, Mes rappels, Rendez-vous, Carnet médical et Historique.
-Le carnet médical utilise la table `carnet_medical`, créée automatiquement par le module
-au premier accès (liée au compte connecté). Les autres données restent gérées par les tables
-du module Rappels & visites de ce projet.
-
-## Back Office — gestion des rappels et visites
-
-Dans **Back Office → Rappels et visites**, un administrateur peut sélectionner un compte patient puis gérer ses données :
-- médicaments : ajout, consultation, modification et suppression ;
-- prises : ajout, consultation, modification du statut/date/heure et suppression ;
-- rendez-vous : ajout, consultation, modification et suppression.
-
-Les actions POST vérifient le rôle administrateur et le jeton CSRF. Les requêtes SQL sont préparées et chaque opération est limitée au propriétaire sélectionné. Comme dans le Front Office, ce propriétaire peut être le compte personnel (`user_id`) ou un profil familial à charge (`membre_id`). Les prises sont toujours lues et modifiées via leur médicament parent (`prise_medicament.rappel_id`), ce qui évite de mélanger les prises de plusieurs comptes. Une prise doit correspondre à une heure prévue et à la période du médicament.
-
-La suppression d'un médicament supprime explicitement ses prises dans une transaction, puis le médicament : cela évite les prises orphelines même si une ancienne base n'a pas la contrainte `ON DELETE CASCADE`. La suppression d'un rendez-vous détache d'abord les notes du carnet médical.
-
-**Installation :** aucune nouvelle table n'est nécessaire. Front Office et Back Office utilisent la même connexion PDO définie dans `config/database.php` (base `labtrack` par défaut). Le Back Office affiche le nom de la base active pour faciliter le diagnostic. Après remplacement du dossier du projet, utilise le même dossier `vocal` pour les deux interfaces, connecte-toi avec un compte ayant le rôle `admin`, puis ouvre le menu « Rappels et visites ».
-
-**Périmètre :** l'administrateur choisit d'abord un compte, puis le propriétaire exact (compte personnel ou profil familial autorisé de ce compte). Les listes de médicaments, prises et rendez-vous sont ainsi filtrées sur le même propriétaire que dans le Front Office.
