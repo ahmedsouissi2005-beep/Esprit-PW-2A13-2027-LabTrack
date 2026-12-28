@@ -5,7 +5,8 @@
  * rubrique et pré-remplies avec le dossier médical du compte (badge « Dossier »). Le serveur revérifie chaque
  * réponse (ProgrammeController::readForm) ; assets/front/js/etsi-programme-form.js affiche les questions
  * conditionnelles, gère la case « Aucun » des listes et l'écran d'attente pendant la préparation.
- * Variables : $questions, $values, $errors (par champ ; '_form' : erreur générale), $prefilled, $medical, $aiReady
+ * Variables : $questions, $values, $errors (par champ ; '_form' : erreur générale), $prefilled, $medical, $from
+ *             (programme précédent repris avec ?from=, ou null), $aiReady
  */
 $groups = [];
 foreach ($questions as $key => $def) {
@@ -67,6 +68,14 @@ $invalid = fn(string $key): string => isset($errors[$key]) ? ' is-invalid' : '';
             <div class="lt-pf-notice">
                 <i class="icofont-stethoscope-alt" aria-hidden="true"></i>
                 <p><?= $t['etsi_med_prefilled'] ?></p>
+            </div>
+        <?php endif; ?>
+        <?php if (!empty($from)): ?>
+            <!-- Nouveau programme à partir d'un précédent (?from=) : réponses reprises, dernier poids du suivi -->
+            <div class="lt-pf-notice">
+                <i class="icofont-refresh" aria-hidden="true"></i>
+                <p><?= sprintf($t['etsi_f_from'], e(date('d/m/Y', strtotime($from['date'])))) ?>
+                    <?php if ($from['poids'] !== null): ?><?= sprintf($t['etsi_f_from_weight'], e(rtrim(rtrim(number_format($from['poids'], 1, $lang === 'fr' ? ',' : '.', ''), '0'), ',.'))) ?><?php endif; ?></p>
             </div>
         <?php endif; ?>
         <?php if (MedicalContext::needsCaution($medical)): ?>

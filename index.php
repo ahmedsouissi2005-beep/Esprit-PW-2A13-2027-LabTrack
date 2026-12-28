@@ -16,7 +16,8 @@ ini_set('session.cookie_samesite', 'Lax');  // limite les attaques CSRF
 // Cookie "Secure" (envoyé seulement en HTTPS) activé automatiquement quand le site
 // est servi en HTTPS ; en local (http://localhost) il reste désactivé.
 $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-    || (int) ($_SERVER['SERVER_PORT'] ?? 0) === 443;
+    || (int) ($_SERVER['SERVER_PORT'] ?? 0) === 443
+    || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'; // hébergeur derrière un proxy HTTPS
 ini_set('session.cookie_secure', $isHttps ? '1' : '0');
 ini_set('session.use_only_cookies', '1');   // l'identifiant de session ne passe jamais dans l'URL
 session_start();

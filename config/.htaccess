@@ -1,4 +1,2 @@
-# Fichier de réglages du module « Et si… » (clé Gemini) : jamais servi par Apache
-<FilesMatch "\.env">
-    Require all denied
-</FilesMatch>
+# Configuration (mots de passe, clés API, traductions) : lue par index.php seulement, jamais servie par Apache
+Require all denied

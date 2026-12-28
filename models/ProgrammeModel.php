@@ -19,7 +19,6 @@ class ProgrammeModel
     /** Programme préparé par Gemini ou par les règles (structure de ProgrammeGenerator::schema) */
     private array $contenu = [];
     /** Numéros des semaines cochées */
-    private array $semainesFaites = [];
     private string $modele = '';
     private string $createdAt = '';
     private int $suivis = 0;
@@ -31,7 +30,21 @@ class ProgrammeModel
     public function getProfil(): array { return $this->profil; }
     public function getEstimations(): array { return $this->estimations; }
     public function getContenu(): array { return $this->contenu; }
-    public function getSemainesFaites(): array { return $this->semainesFaites; }
+    /**
+     * Semaines terminées, liées au calendrier du défi : une semaine se termine automatiquement
+     * le lendemain de son 7e jour (semaine 1 = jours 1 à 7). L'utilisateur ne les coche plus.
+     * Jours comptés à l'heure de Tunis.
+     */
+    public function getSemainesFaites(?string $today = null): array
+    {
+        $start = substr($this->createdAt, 0, 10);
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $start)) {
+            return [];
+        }
+        $days = max(0, WhatIfClock::daysBetween($start, $today ?? WhatIfClock::today()));
+        $weeks = min($this->dureeSemaines, intdiv($days, 7));
+        return $weeks > 0 ? range(1, $weeks) : [];
+    }
     public function getModele(): string { return $this->modele; }
     public function getCreatedAt(): string { return $this->createdAt; }
     public function getSuivis(): int { return $this->suivis; }
@@ -43,7 +56,6 @@ class ProgrammeModel
     public function setProfil(array $profil): void { $this->profil = $profil; }
     public function setEstimations(array $estimations): void { $this->estimations = $estimations; }
     public function setContenu(array $contenu): void { $this->contenu = $contenu; }
-    public function setSemainesFaites(array $semaines): void { $this->semainesFaites = array_values(array_unique(array_map('intval', $semaines))); }
     public function setModele(string $modele): void { $this->modele = $modele; }
     public function setCreatedAt(string $date): void { $this->createdAt = $date; }
     public function setSuivis(int $n): void { $this->suivis = $n; }
@@ -59,10 +71,51 @@ class ProgrammeModel
         return max(1, min($this->dureeSemaines, intdiv($days, 7) + 1));
     }
 
-    /** Pourcentage de semaines cochées */
+    /** Dernier jour du programme (Y-m-d), ou null si la date de création est illisible */
+    public function getDateFin(): ?string
+    {
+        $start = substr($this->createdAt, 0, 10);
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $start)) {
+            return null;
+        }
+        return (new DateTimeImmutable($start, WhatIfClock::zone()))->modify('+' . ($this->dureeSemaines * 7 - 1) . ' days')->format('Y-m-d');
+    }
+
+    /** Le programme est-il terminé (son dernier jour est passé) ? Jours comptés à l'heure de Tunis */
+    public function isTermine(?string $today = null): bool
+    {
+        $end = $this->getDateFin();
+        return $end !== null && ($today ?? WhatIfClock::today()) > $end;
+    }
+
+    /** Pourcentage de semaines terminées (selon le calendrier du défi) */
     public function getProgression(): int
     {
-        return $this->dureeSemaines > 0 ? (int) round(count($this->semainesFaites) * 100 / $this->dureeSemaines) : 0;
+        return $this->dureeSemaines > 0 ? (int) round(count($this->getSemainesFaites()) * 100 / $this->dureeSemaines) : 0;
+    }
+
+    /**
+     * Chiffres globaux des programmes et du catalogue pour le backoffice (CoachAdminController),
+     * comme ConversationService::stats() pour l'assistant : jamais les réponses ni le suivi d'un patient.
+     */
+    public static function stats(PDO $db): array
+    {
+        $count = fn(string $sql): int => (int) $db->query($sql)->fetchColumn();
+        $goals = array_fill_keys(['perte', 'muscle', 'maintien', 'forme'], 0);
+        foreach ($db->query('SELECT objectif, COUNT(*) n FROM etsi_programme GROUP BY objectif')->fetchAll() as $row) {
+            $goals[$row['objectif']] = (int) $row['n'];
+        }
+        return [
+            'programmes'    => $count('SELECT COUNT(*) FROM etsi_programme'),
+            'programmes_ai' => $count("SELECT COUNT(*) FROM etsi_programme WHERE modele <> 'regles'"),
+            'users'         => $count('SELECT COUNT(DISTINCT user_id) FROM etsi_programme'),
+            'avg_weeks'     => (int) round((float) $db->query('SELECT COALESCE(AVG(duree_semaines), 0) FROM etsi_programme')->fetchColumn()),
+            'suivis'        => $count('SELECT COUNT(*) FROM etsi_suivi'),
+            'goals'         => $goals,
+            'categories'    => $count('SELECT COUNT(*) FROM etsi_categorie'),
+            'aliments'      => $count('SELECT COUNT(*) FROM etsi_aliment'),
+            'aliments_on'   => $count('SELECT COUNT(*) FROM etsi_aliment WHERE actif = 1'),
+        ];
     }
 
     public static function fromArray(array $row): self
@@ -75,7 +128,6 @@ class ProgrammeModel
         $p->setProfil((array) (json_decode((string) ($row['profil'] ?? '{}'), true) ?: []));
         $p->setEstimations((array) (json_decode((string) ($row['estimations'] ?? '{}'), true) ?: []));
         $p->setContenu((array) (json_decode((string) ($row['contenu'] ?? '{}'), true) ?: []));
-        $p->setSemainesFaites(array_filter(explode(',', (string) ($row['semaines_faites'] ?? '')), 'strlen'));
         $p->setModele((string) ($row['modele'] ?? ''));
         $p->setCreatedAt((string) ($row['created_at'] ?? ''));
         $p->setSuivis((int) ($row['suivis'] ?? 0));

@@ -102,13 +102,21 @@ try {
     // ================= Étapes et suivi =================
     echo "\n--- Étapes de la semaine et suivi du jour ---\n";
     $csrf = $token($jarA, "etsi_programme&id=$programmeId");
-    $weeks = fn(): string => (string) $value('SELECT semaines_faites FROM etsi_programme WHERE id = :id', ['id' => $programmeId]);
-    httpRequest($jarA, "$base?page=etsi_programme_week", ['csrf_token' => $csrf, 'id' => $programmeId, 'semaine' => '2']);
-    check('semaine 2 cochée', $weeks() === '2', $weeks());
-    httpRequest($jarA, "$base?page=etsi_programme_week", ['csrf_token' => $csrf, 'id' => $programmeId, 'semaine' => '99']);
-    check('semaine 99 (hors programme) ignorée', $weeks() === '2', $weeks());
-    httpRequest($jarA, "$base?page=etsi_programme_week", ['csrf_token' => $csrf, 'id' => $programmeId, 'semaine' => '2']);
-    check('semaine 2 décochée', $weeks() === '', $weeks());
+    // Étapes terminées automatiquement, selon le calendrier du défi (plus de case à cocher)
+    $doneWeeks = fn(string $body): int => substr_count($body, 'class="lt-etsi-check is-done"');
+    [, $body] = httpRequest($jarA, "$base?page=etsi_programme&id=$programmeId");
+    check('étapes : aucune semaine terminée le premier jour, aucun bouton pour cocher',
+        $doneWeeks($body) === 0 && !str_contains($body, 'etsi_programme_week') && str_contains($body, 'lt-etsi-check is-current'));
+    $createdAt = (string) $value('SELECT created_at FROM etsi_programme WHERE id = :id', ['id' => $programmeId]);
+    $db->prepare('UPDATE etsi_programme SET created_at = :d WHERE id = :id')   // commencé il y a 15 jours : semaines 1 et 2 passées
+        ->execute(['d' => WhatIfClock::now()->modify('-15 days')->format('Y-m-d H:i:s'), 'id' => $programmeId]);
+    [, $body] = httpRequest($jarA, "$base?page=etsi_programme&id=$programmeId");
+    check('étapes : semaines 1 et 2 terminées automatiquement après leurs 7 jours, semaine 3 en cours',
+        $doneWeeks($body) === 2 && preg_match_all('/class="lt-etsi-check is-current"/', $body) === 1 && $noPhpError($body), (string) $doneWeeks($body));
+    $db->prepare('UPDATE etsi_programme SET created_at = :d WHERE id = :id')->execute(['d' => $createdAt, 'id' => $programmeId]);
+    [$c] = httpRequest($jarA, "$base?page=etsi_programme_week", ['csrf_token' => $csrf, 'id' => $programmeId, 'semaine' => '2']);
+    [, $body] = httpRequest($jarA, "$base?page=etsi_programme&id=$programmeId");
+    check('étapes : l\'ancienne adresse pour cocher une semaine ne change rien', $doneWeeks($body) === 0, "code $c");
     $suivis = fn(): int => (int) $value('SELECT COUNT(*) FROM etsi_suivi WHERE programme_id = :p', ['p' => $programmeId]);
     [$c, $body] = httpRequest($jarA, "$base?page=etsi_programme&id=$programmeId", ['csrf_token' => $csrf, 'poids' => '500', 'eau_l' => '', 'sommeil_h' => '', 'seances' => '', 'humeur' => '', 'note' => '']);
     check('suivi : poids hors limites refusé, rien d\'enregistré', $c === 200 && str_contains($body, 'alert-danger') && $suivis() === 0, "code $c");
@@ -121,6 +129,29 @@ try {
     httpRequest($jarA, "$base?page=etsi_programme&id=$programmeId", ['csrf_token' => $csrf, 'poids' => '68', 'eau_l' => '2', 'sommeil_h' => '', 'seances' => '', 'humeur' => '', 'note' => '']);
     check('suivi du jour corrigé (une seule journée par jour)', $suivis() === 1 && (float) $value('SELECT eau_l FROM etsi_suivi WHERE programme_id = :p', ['p' => $programmeId]) === 2.0);
 
+    // ================= Programme terminé : journal et nouveau programme =================
+    echo "\n--- Programme terminé : journal et nouveau programme ---\n";
+    $createdAt = (string) $value('SELECT created_at FROM etsi_programme WHERE id = :id', ['id' => $programmeId]);
+    $db->prepare('UPDATE etsi_programme SET created_at = :d WHERE id = :id')   // 6 semaines commencées il y a 60 jours : terminé
+        ->execute(['d' => WhatIfClock::now()->modify('-60 days')->format('Y-m-d H:i:s'), 'id' => $programmeId]);
+    [$c, $body] = httpRequest($jarA, "$base?page=etsi_programme&id=$programmeId");
+    check('programme terminé : encadré de fin, nouveau programme proposé à partir de celui-ci',
+        $c === 200 && str_contains($body, 'class="lt-ended') && str_contains($body, "page=etsi_programme_form&amp;from=$programmeId") && $noPhpError($body), "code $c");
+    check('programme terminé : rangé dans le journal, toutes les semaines terminées, plus de « semaine en cours »',
+        str_contains($body, 'class="lt-log') && substr_count($body, 'class="lt-log-item') === 1
+        && $doneWeeks($body) === (int) $value('SELECT duree_semaines FROM etsi_programme WHERE id = :id', ['id' => $programmeId])
+        && !preg_match('/class="lt-week[^"]*is-current/', $body) && !str_contains($body, $fr['etsi_this_week']));
+    [$c, $body] = httpRequest($jarA, "$base?page=etsi_programme_form&from=$programmeId");
+    check('nouveau programme : réponses reprises, dernière pesée du suivi (68 kg) à la place du poids de départ',
+        $c === 200 && str_contains($body, 'icofont-refresh')
+        && (bool) preg_match('/name="poids"[^>]*value="68"/', $body) && (bool) preg_match('/name="taille"[^>]*value="166"/', $body)
+        && (bool) preg_match('/name="allergies\[\]" value="arachides" checked/', $body) && $noPhpError($body), "code $c");
+    $jarOther = $jar();
+    httpLogin($jarOther, $base, $b['email'], $b['password']);
+    [$c, $body] = httpRequest($jarOther, "$base?page=etsi_programme_form&from=$programmeId");
+    check('compte B : réponses du programme de A jamais reprises', $c === 200 && !str_contains($body, 'icofont-refresh') && !preg_match('/name="taille"[^>]*value="166"/', $body), "code $c");
+    $db->prepare('UPDATE etsi_programme SET created_at = :d WHERE id = :id')->execute(['d' => $createdAt, 'id' => $programmeId]);
+
     // ================= Accès entre comptes =================
     echo "\n--- Programme d'un autre compte ---\n";
     $jarB = $jar();
@@ -131,10 +162,9 @@ try {
     [$c] = httpRequest($jarB, "$base?page=etsi_programme_print&id=$programmeId");
     check('compte B : version imprimable refusée', $c === 302, "code $c");
     httpRequest($jarB, "$base?page=etsi_programme&id=$programmeId", ['csrf_token' => $csrfB, 'poids' => '90', 'eau_l' => '', 'sommeil_h' => '', 'seances' => '', 'humeur' => '', 'note' => '']);
-    httpRequest($jarB, "$base?page=etsi_programme_week", ['csrf_token' => $csrfB, 'id' => $programmeId, 'semaine' => '3']);
     httpRequest($jarB, "$base?page=etsi_programme_delete", ['csrf_token' => $csrfB, 'id' => $programmeId]);
-    check('compte B : ni suivi, ni étape, ni suppression sur le programme de A',
-        $suivis() === 1 && $weeks() === '' && (int) $value('SELECT COUNT(*) FROM etsi_programme WHERE id = :id', ['id' => $programmeId]) === 1);
+    check('compte B : ni suivi, ni suppression sur le programme de A',
+        $suivis() === 1 && (int) $value('SELECT COUNT(*) FROM etsi_programme WHERE id = :id', ['id' => $programmeId]) === 1);
     httpRequest($jarA, "$base?page=etsi_programme_delete", ['id' => $programmeId]);
     check('suppression sans jeton CSRF : refusée', (int) $value('SELECT COUNT(*) FROM etsi_programme WHERE id = :id', ['id' => $programmeId]) === 1);
     [$c] = httpRequest($jarA, "$base?page=etsi_programme_delete", ['csrf_token' => $csrf, 'id' => $programmeId]);

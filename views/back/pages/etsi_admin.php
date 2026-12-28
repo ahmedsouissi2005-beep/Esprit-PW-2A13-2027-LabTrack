@@ -6,7 +6,7 @@
  *  2. programmes bien-être : chiffres globaux (jamais les réponses, les programmes ni le suivi des patients) ;
  *  3. catalogue d'aliments : catégories (CRUD) et aliments (CRUD, recherche, filtre, tri,
  *     activer / désactiver). Les aliments actifs servent à composer les repas des programmes.
- * Variables : $gemini (configured, model), $assistant (ConversationService::stats), $coach (ProgrammeController::adminStats),
+ * Variables : $gemini (configured, model), $assistant (ConversationService::stats), $coach (ProgrammeModel::stats),
  *             $categories (CategorieModel[]), $aliments (AlimentModel[]), $query, $catFilter, $sort, $flash
  */
 $svg = fn(string $d): string => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $d . '</svg>';

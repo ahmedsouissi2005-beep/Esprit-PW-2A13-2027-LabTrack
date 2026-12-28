@@ -40,7 +40,6 @@ class CoachAdminController extends WhatIfController
     /** Page "Et si…" : état de Gemini, chiffres de l'assistant et des programmes, catégories et aliments (recherche, filtre, tri) */
     public function dashboard(): void
     {
-        $programmes = new ProgrammeController();   // chiffres des programmes (adminStats)
         $config = GeminiConfig::load();
         $query = trim((string) ($_GET['q'] ?? ''));
         $categorie = (int) ($_GET['categorie'] ?? 0);
@@ -53,7 +52,7 @@ class CoachAdminController extends WhatIfController
             'flash'       => AuthController::pullFlash(),
             'gemini'      => ['configured' => $config->isConfigured(), 'model' => $config->model()],
             'assistant'   => ConversationService::stats($this->db),
-            'coach'       => $programmes->adminStats(),
+            'coach'       => ProgrammeModel::stats($this->db),
             'categories'  => $this->categories(),
             'aliments'    => $this->aliments($query, $categorie, $sort),
             'query'       => $query,
@@ -113,7 +112,15 @@ class CoachAdminController extends WhatIfController
         if ($categorie->getNbAliments() > 0) {
             $this->back('error', 'etsi_a_err_cat_not_empty');
         }
-        $this->db->prepare('DELETE FROM etsi_categorie WHERE id = :id')->execute(['id' => $categorie->getId()]);
+        try {
+            $this->db->prepare('DELETE FROM etsi_categorie WHERE id = :id')->execute(['id' => $categorie->getId()]);
+        } catch (PDOException $e) {
+            // Un aliment a été ajouté entre-temps : la clé étrangère (RESTRICT) refuse la suppression
+            if ($e->getCode() !== '23000') {
+                throw $e;
+            }
+            $this->back('error', 'etsi_a_err_cat_not_empty');
+        }
         $this->back('success', 'etsi_a_msg_cat_deleted');
     }
 
@@ -366,12 +373,6 @@ class CoachAdminController extends WhatIfController
     private function isPost(): bool
     {
         return $_SERVER['REQUEST_METHOD'] === 'POST' && $this->checkCsrf();
-    }
-
-    private function checkCsrf(): bool
-    {
-        $token = $_POST['csrf_token'] ?? null;
-        return is_string($token) && !empty($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token);
     }
 
     /** Retour à la page "Et si…" du backoffice avec un message */

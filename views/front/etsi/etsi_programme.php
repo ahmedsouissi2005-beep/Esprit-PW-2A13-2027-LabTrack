@@ -17,7 +17,8 @@ $p = $programme;
 $c = $p->getContenu();
 $est = $p->getEstimations();
 $prof = $p->getProfil();
-$week = $p->getSemaineCourante();
+$ended = $p->isTermine();                    // programme terminé : plus de « semaine en cours »
+$week = $ended ? 0 : $p->getSemaineCourante();
 $flags = (array) ($est['flags'] ?? []);
 $showKcal = !empty($est['show_calories']);
 $ratio = fn($now, $target): int => $target > 0 ? (int) max(0, min(100, round($now * 100 / $target))) : 0;
@@ -102,7 +103,13 @@ $recos = $list($c['habitudes'] ?? []);
     <div class="flex-grow-1">
         <span class="lt-prog-goal"><?= $opt('objectif', $est['objectif_effectif'] ?? $p->getObjectif()) ?> · <?= sprintf($t['etsi_p_weeks'], $p->getDureeSemaines()) ?></span>
         <p class="lt-prog-resume"><?= e((string) ($c['resume'] ?? '')) ?></p>
-        <?php if ($thisWeek): ?>
+        <?php if ($ended): ?>
+            <div class="lt-prog-now">
+                <small><i class="icofont-check-circled mr-1" aria-hidden="true"></i><?= sprintf($t['etsi_v_ended'], date('d/m/Y', strtotime((string) $p->getDateFin()))) ?></small>
+                <strong><?= sprintf($t['etsi_v_ended_weeks'], count($p->getSemainesFaites()), $p->getDureeSemaines()) ?></strong>
+                <a class="lt-link small" href="#semaines"><?= $t['etsi_v_all_steps'] ?> <i class="icofont-simple-right" aria-hidden="true"></i></a>
+            </div>
+        <?php elseif ($thisWeek): ?>
             <div class="lt-prog-now">
                 <small><i class="icofont-flag mr-1" aria-hidden="true"></i><?= $t['etsi_v_now'] ?> · <?= sprintf($t['etsi_week_of'], $week, $p->getDureeSemaines()) ?><?= trim((string) ($thisWeek['focus'] ?? '')) !== '' ? ' · ' . e((string) $thisWeek['focus']) : '' ?></small>
                 <strong><?= e((string) ($thisWeek['objectif'] ?? '')) ?></strong>
@@ -110,14 +117,15 @@ $recos = $list($c['habitudes'] ?? []);
             </div>
         <?php endif; ?>
     </div>
-    <div class="lt-ring">
+    <div class="lt-ring" data-animate>
         <svg viewBox="0 0 120 120" role="img" aria-label="<?= e(sprintf($t['etsi_v_ring'], $done, count($p->getSemainesFaites()), $p->getDureeSemaines())) ?>">
             <circle cx="60" cy="60" r="52" class="lt-ring-track"/>
             <?php if ($done > 0): ?>
                 <circle cx="60" cy="60" r="52" class="lt-ring-value" transform="rotate(-90 60 60)"
+                        data-dash="<?= round($circ * $done / 100, 2) ?>" data-circ="<?= round($circ, 2) ?>"
                         stroke-dasharray="<?= round($circ * $done / 100, 2) ?> <?= round($circ, 2) ?>"/>
             <?php endif; ?>
-            <text x="60" y="62" text-anchor="middle" class="lt-ring-big"><?= $done ?>%</text>
+            <text x="60" y="62" text-anchor="middle" class="lt-ring-big"><tspan data-count="<?= $done ?>" data-plain><?= $done ?></tspan>%</text>
             <text x="60" y="80" text-anchor="middle" class="lt-ring-small"><?= sprintf($t['etsi_v_ring_sub'], count($p->getSemainesFaites()), $p->getDureeSemaines()) ?></text>
         </svg>
         <small><?= $t['etsi_p_progress'] ?></small>
@@ -137,18 +145,18 @@ $recos = $list($c['habitudes'] ?? []);
     <div class="alert alert-warning"><i class="icofont-warning-alt mr-1"></i><?= $t['etsi_p_verify'] ?></div>
 <?php endif; ?>
 
-<!-- 3. Chiffres clés -->
-<div class="row lt-stats">
+<!-- 3. Chiffres clés (animés de zéro à leur valeur quand ils apparaissent : assets/front/js/etsi-programme.js) -->
+<div class="row lt-stats" data-animate data-stagger="150">
     <div class="col-6 col-lg-3 mb-4">
         <div class="lt-stat is-energy h-100">
             <div class="lt-stat-head"><span class="lt-stat-label"><?= $t['etsi_v_kcal'] ?></span><span class="lt-stat-icon" aria-hidden="true"><i class="icofont-fire-burn"></i></span></div>
             <?php if ($showKcal): ?>
-                <p class="lt-stat-value"><?= $int($est['kcal']) ?> <small><?= $t['etsi_v_kcal_unit'] ?></small></p>
+                <p class="lt-stat-value"><span data-count="<?= (int) $est['kcal'] ?>"><?= $int($est['kcal']) ?></span> <small><?= $t['etsi_v_kcal_unit'] ?></small></p>
                 <p class="lt-stat-sub"><?= sprintf($t['etsi_v_tdee'], $int($est['tdee'] ?? 0)) ?></p>
                 <div class="lt-stat-bar is-stacked" aria-hidden="true">
                     <?php foreach ($macros as [$g, $share, $color]): ?><span style="width: <?= round($share * 100, 1) ?>%; background: <?= $color ?>"></span><?php endforeach; ?>
                 </div>
-                <p class="lt-stat-legend"><?php foreach ($macros as $k => [$g, $share, $color]): ?><span style="--c: <?= $color ?>"><?= $t['etsi_p_macro_' . $k] ?> <?= (int) $g ?> g</span><?php endforeach; ?></p>
+                <p class="lt-stat-legend"><?php foreach ($macros as $k => [$g, $share, $color]): ?><span style="--c: <?= $color ?>"><?= $t['etsi_p_macro_' . $k] ?> <span data-count="<?= (int) $g ?>"><?= (int) $g ?></span> g</span><?php endforeach; ?></p>
             <?php else: ?>
                 <p class="lt-stat-text"><?= $t['etsi_v_balanced'] ?></p>
                 <p class="lt-stat-sub"><?= $t['etsi_v_balanced_sub'] ?></p>
@@ -162,12 +170,12 @@ $recos = $list($c['habitudes'] ?? []);
                 <p class="lt-stat-text"><?= $t['etsi_v_water_medical'] ?></p>
                 <p class="lt-stat-sub"><?= $t['etsi_v_water_medical_sub'] ?></p>
             <?php else: $waterPct = $ratio($est['eau_actuelle_ml'] ?? 0, $est['eau_ml'] ?? 0); ?>
-                <p class="lt-stat-value"><?= $num(($est['eau_ml'] ?? 0) / 1000) ?> <small><?= $t['etsi_v_l_day'] ?></small></p>
+                <p class="lt-stat-value"><span data-count="<?= round(($est['eau_ml'] ?? 0) / 1000, 1) ?>" data-dec="1"><?= $num(($est['eau_ml'] ?? 0) / 1000) ?></span> <small><?= $t['etsi_v_l_day'] ?></small></p>
                 <p class="lt-stat-sub"><?= sprintf($t['etsi_v_now_l'], $num(($est['eau_actuelle_ml'] ?? 0) / 1000)) ?></p>
                 <div class="lt-stat-bar" role="progressbar" aria-valuenow="<?= $waterPct ?>" aria-valuemin="0" aria-valuemax="100" aria-label="<?= e($t['etsi_v_water']) ?>">
                     <span style="width: <?= $waterPct ?>%"></span>
                 </div>
-                <p class="lt-stat-legend"><?= sprintf($t['etsi_v_of_target'], $waterPct) ?></p>
+                <p class="lt-stat-legend"><span><?= sprintf($t['etsi_v_of_target'], '<span data-count="' . $waterPct . '">' . $waterPct . '</span>') ?></span></p>
             <?php endif; ?>
         </div>
     </div>
@@ -175,7 +183,7 @@ $recos = $list($c['habitudes'] ?? []);
         <div class="lt-stat is-sleep h-100">
             <?php $sleepPct = $ratio($est['sommeil_actuel_h'] ?? 0, $est['sommeil_cible_h'] ?? 8); ?>
             <div class="lt-stat-head"><span class="lt-stat-label"><?= $t['etsi_v_sleep'] ?></span><span class="lt-stat-icon" aria-hidden="true"><i class="icofont-bed"></i></span></div>
-            <p class="lt-stat-value"><?= $num($est['sommeil_cible_h'] ?? 8) ?> <small><?= $t['etsi_v_h_night'] ?></small></p>
+            <p class="lt-stat-value"><span data-count="<?= round((float) ($est['sommeil_cible_h'] ?? 8), 1) ?>" data-dec="1"><?= $num($est['sommeil_cible_h'] ?? 8) ?></span> <small><?= $t['etsi_v_h_night'] ?></small></p>
             <p class="lt-stat-sub"><?= sprintf($t['etsi_v_bedtime'], e((string) ($est['coucher_conseille'] ?? ''))) ?></p>
             <div class="lt-stat-bar" role="progressbar" aria-valuenow="<?= $sleepPct ?>" aria-valuemin="0" aria-valuemax="100" aria-label="<?= e($t['etsi_v_sleep']) ?>">
                 <span style="width: <?= $sleepPct ?>%"></span>
@@ -186,7 +194,7 @@ $recos = $list($c['habitudes'] ?? []);
     <div class="col-6 col-lg-3 mb-4">
         <div class="lt-stat is-sport h-100">
             <div class="lt-stat-head"><span class="lt-stat-label"><?= $t['etsi_v_sport'] ?></span><span class="lt-stat-icon" aria-hidden="true"><i class="icofont-gym-alt-3"></i></span></div>
-            <p class="lt-stat-value"><?= count($sportDays) ?> <small><?= $t['etsi_v_per_week'] ?></small></p>
+            <p class="lt-stat-value"><span data-count="<?= count($sportDays) ?>"><?= count($sportDays) ?></span> <small><?= $t['etsi_v_per_week'] ?></small></p>
             <p class="lt-stat-sub"><?= $sportDays ? sprintf($t['etsi_v_session_min'], $sessionMin) : $t['etsi_v_walk'] ?></p>
             <p class="lt-stat-legend"><?= $t['etsi_ql_niveau'] ?> : <?= $opt('niveau', $prof['niveau'] ?? '') ?></p>
         </div>
@@ -236,14 +244,7 @@ $recos = $list($c['habitudes'] ?? []);
                                                     <?php if ($showKcal && (int) ($meal['kcal'] ?? 0) > 0): ?><span class="lt-meal-kcal"><?= (int) $meal['kcal'] ?> kcal</span><?php endif; ?>
                                                 </div>
                                                 <strong class="lt-meal-dish"><?= e((string) ($meal['plat'] ?? '')) ?></strong>
-                                                <?php if (trim((string) ($meal['portions'] ?? '')) !== '' || trim((string) ($meal['alternative'] ?? '')) !== ''): ?>
-                                                    <details class="lt-more">
-                                                        <summary><?= $t['etsi_v_details'] ?></summary>
-                                                        <?php if (trim((string) ($meal['portions'] ?? '')) !== ''): ?><p class="mb-1"><?= e((string) $meal['portions']) ?></p><?php endif; ?>
-                                                        <?php if ($showKcal && (int) ($meal['proteines_g'] ?? 0) > 0): ?><p class="mb-1 text-muted"><?= sprintf($t['etsi_v_protein'], (int) $meal['proteines_g']) ?></p><?php endif; ?>
-                                                        <?php if (trim((string) ($meal['alternative'] ?? '')) !== ''): ?><p class="mb-0 text-muted"><i class="icofont-exchange mr-1" aria-hidden="true"></i><?= e((string) $meal['alternative']) ?></p><?php endif; ?>
-                                                    </details>
-                                                <?php endif; ?>
+                                                <?php require __DIR__ . '/etsi_repas.php'; ?>
                                             </div>
                                         </li>
                                     <?php endforeach; ?>
@@ -256,21 +257,24 @@ $recos = $list($c['habitudes'] ?? []);
                     <div class="lt-side-card mb-3">
                         <h5><?= $t['etsi_p_energy'] ?></h5>
                         <?php if ($macros): ?>
-                            <div class="lt-donut-wrap">
-                                <svg viewBox="0 0 140 140" class="lt-donut" role="img" aria-label="<?= e(sprintf($t['etsi_p_macros_aria'], $est['proteines_g'], $est['glucides_g'], $est['lipides_g'])) ?>">
-                                    <?php $offset = 0; $ring = 2 * M_PI * 54; foreach ($macros as [$g, $share, $color]): $len = $share * $ring; ?>
-                                        <circle cx="70" cy="70" r="54" fill="none" stroke="<?= $color ?>" stroke-width="16"
-                                                stroke-dasharray="<?= round($len, 2) ?> <?= round($ring - $len, 2) ?>" stroke-dashoffset="<?= round(-$offset, 2) ?>" transform="rotate(-90 70 70)"/>
-                                    <?php $offset += $len; endforeach; ?>
-                                    <text x="70" y="66" text-anchor="middle" class="lt-donut-big"><?= (int) $est['kcal'] ?></text>
-                                    <text x="70" y="86" text-anchor="middle" class="lt-donut-small">kcal / <?= $t['etsi_p_day'] ?></text>
-                                </svg>
+                            <div data-animate>
+                                <div class="lt-donut-wrap">
+                                    <svg viewBox="0 0 140 140" class="lt-donut" role="img" aria-label="<?= e(sprintf($t['etsi_p_macros_aria'], $est['proteines_g'], $est['glucides_g'], $est['lipides_g'])) ?>">
+                                        <?php $offset = 0; $ring = 2 * M_PI * 54; foreach ($macros as [$g, $share, $color]): $len = $share * $ring; ?>
+                                            <circle cx="70" cy="70" r="54" fill="none" stroke="<?= $color ?>" stroke-width="16"
+                                                    data-dash="<?= round($len, 2) ?>" data-circ="<?= round($ring, 2) ?>" data-offset="<?= round($offset, 2) ?>"
+                                                    stroke-dasharray="<?= round($len, 2) ?> <?= round($ring - $len, 2) ?>" stroke-dashoffset="<?= round(-$offset, 2) ?>" transform="rotate(-90 70 70)"/>
+                                        <?php $offset += $len; endforeach; ?>
+                                        <text x="70" y="66" text-anchor="middle" class="lt-donut-big"><tspan data-count="<?= (int) $est['kcal'] ?>" data-plain><?= (int) $est['kcal'] ?></tspan></text>
+                                        <text x="70" y="86" text-anchor="middle" class="lt-donut-small">kcal / <?= $t['etsi_p_day'] ?></text>
+                                    </svg>
+                                </div>
+                                <ul class="list-unstyled lt-macro-legend">
+                                    <?php foreach ($macros as $k => [$g, $share, $color]): ?>
+                                        <li><span style="--c: <?= $color ?>"></span><?= $t['etsi_p_macro_' . $k] ?><strong><span data-count="<?= (int) $g ?>"><?= (int) $g ?></span> g · <span data-count="<?= (int) round($share * 100) ?>"><?= (int) round($share * 100) ?></span>%</strong></li>
+                                    <?php endforeach; ?>
+                                </ul>
                             </div>
-                            <ul class="list-unstyled lt-macro-legend">
-                                <?php foreach ($macros as $k => [$g, $share, $color]): ?>
-                                    <li><span style="--c: <?= $color ?>"></span><?= $t['etsi_p_macro_' . $k] ?><strong><?= (int) $g ?> g · <?= (int) round($share * 100) ?>%</strong></li>
-                                <?php endforeach; ?>
-                            </ul>
                         <?php else: ?>
                             <p class="lt-note mb-0"><?= $t['etsi_p_no_calories'] ?></p>
                         <?php endif; ?>

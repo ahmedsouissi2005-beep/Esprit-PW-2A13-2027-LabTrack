@@ -118,7 +118,6 @@ return [
     'etsi_programme'        => ['ProgrammeController', 'page'],            // tableau de bord + suivi (?id=, ?tab=)
     'etsi_programme_form'   => ['ProgrammeController', 'form'],            // formulaire puis préparation du programme
     'etsi_programme_print'  => ['ProgrammeController', 'printProgramme'],  // programme imprimable (?id=)
-    'etsi_programme_week'   => ['ProgrammeController', 'weekToggle'],      // POST : cocher / décocher une semaine
     'etsi_programme_delete' => ['ProgrammeController', 'deleteProgramme'], // POST : supprimer un programme
     'etsi_suivi_delete'     => ['ProgrammeController', 'suiviDelete'],     // POST : supprimer la journée d'aujourd'hui
 

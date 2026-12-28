@@ -58,7 +58,8 @@ final class GeminiClient
      *                       et peut porter 'audio' => ['mime' => 'audio/wav', 'data' => octets bruts]
      * @param array $schema  schéma de la réponse (format responseSchema : OBJECT, ARRAY, STRING, BOOLEAN...)
      * @param array $options maxOutputTokens (int), thinking (string|null), timeout (secondes par essai),
-     *                       deadline (secondes pour l'ensemble des essais)
+     *                       deadline (secondes pour l'ensemble des essais), lightFirst (bool : modèles de secours,
+     *                       plus légers et plus rapides, essayés avant le modèle principal, ex. pour la dictée)
      * @return array{data: array, model: string, tokens: int}
      * @throws GeminiException
      */
@@ -75,7 +76,7 @@ final class GeminiClient
         $maxTokens = (int) ($options['maxOutputTokens'] ?? $this->config->maxOutputTokens());
         $refusedKeys = [];
         $last = null;
-        $plan = $this->plan();
+        $plan = $this->plan(!empty($options['lightFirst']));
         $modelsLeft = count($plan);
 
         foreach ($plan as $model => $modelKeys) {
@@ -172,13 +173,15 @@ final class GeminiClient
     /**
      * Modèles et clés à essayer, dans l'ordre, sans les paires dont le quota du jour est épuisé.
      * Si toutes le sont, toutes sont essayées : aucune demande n'est refusée sans avoir interrogé Gemini.
+     * $lightFirst : modèles de secours d'abord (plus légers), le modèle principal en dernier recours.
      * @return array<string, string[]>
      */
-    private function plan(): array
+    private function plan(bool $lightFirst = false): array
     {
         $paused = $this->pauses();
         $all = $plan = [];
-        foreach ($this->config->models() as $model) {
+        $models = $this->config->models();
+        foreach ($lightFirst ? array_reverse($models) : $models as $model) {
             $all[$model] = $this->config->keys();
             $keys = array_values(array_filter($all[$model], fn(string $key) => !isset($paused[$this->pauseId($model, $key)])));
             if ($keys) {

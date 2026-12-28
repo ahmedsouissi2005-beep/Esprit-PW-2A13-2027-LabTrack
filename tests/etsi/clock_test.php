@@ -34,5 +34,8 @@ check('23 h 30 le septième jour, heure de Tunis : semaine 1 (Berlin : déjà le
 WhatIfClock::freeze(null);
 $broken = ProgrammeModel::fromArray(['id' => 2, 'user_id' => 1, 'objectif' => 'forme', 'duree_semaines' => 4, 'created_at' => '']);
 check('date de création illisible : semaine 1', $broken->getSemaineCourante('2026-07-30') === 1);
+check('fin du programme : 4 semaines = 28 jours, dernier jour le 11/08', $programme->getDateFin() === '2026-08-11');
+check('terminé seulement après le dernier jour (jamais si la date est illisible)', !$programme->isTermine('2026-08-11')
+    && $programme->isTermine('2026-08-12') && !$programme->isTermine('2026-07-15') && !$broken->isTermine('2027-01-01'));
 
 finish();

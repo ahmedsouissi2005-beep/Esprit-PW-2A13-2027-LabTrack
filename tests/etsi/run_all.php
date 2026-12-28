@@ -14,7 +14,7 @@ declare(strict_types=1);
 require __DIR__ . '/lib.php';
 
 $url = isset($argv[1]) ? localUrl($argv[1]) : null;
-$tests = ['texts_test.php', 'clock_test.php', 'migration_test.php', 'gemini_client_test.php', 'assistant_service_test.php', 'programme_generator_test.php'];
+$tests = ['texts_test.php', 'repas_ingredients_test.php', 'clock_test.php', 'migration_test.php', 'gemini_client_test.php', 'assistant_service_test.php', 'programme_generator_test.php'];
 if ($url !== null) {
     array_push($tests, 'assistant_http_test.php', 'programme_http_test.php');
 }

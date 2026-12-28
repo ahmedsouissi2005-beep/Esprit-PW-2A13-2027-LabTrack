@@ -24,3 +24,6 @@ storage/ai_keys.json
 storage/bilans/
 # Réglages du module « Et si… » (clé Gemini)
 config/etsi.env
+
+# Dossier préparé pour l'hébergeur (contient le fichier de mots de passe à remplir)
+/deploy/

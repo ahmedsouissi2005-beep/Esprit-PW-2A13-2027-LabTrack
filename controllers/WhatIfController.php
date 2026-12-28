@@ -11,7 +11,7 @@
  *                                       commun du backoffice (views/back/layout.php)
  * Les scripts d'une page du backoffice ($scriptsView) peuvent être ceux de l'équipe
  * (views/back/pages/users_scripts.php : confirmation avant suppression ; user_form_scripts.php :
- * validation des formulaires) : ils sont cherchés dans le module, puis dans views/back/pages/.
+ * validation des formulaires) : ils sont, comme ceux du module, dans views/back/pages/.
  * Ainsi controllers/Controller.php reste inchangé.
  *
  * database() donne la connexion commune avec les tables du module à jour (migrations appliquées au besoin).
@@ -54,6 +54,19 @@ abstract class WhatIfController extends Controller
         exit;
     }
 
+    /** Jeton CSRF du formulaire POST (champ csrf_token) identique à celui de la session ? */
+    protected function checkCsrf(): bool
+    {
+        $token = $_POST['csrf_token'] ?? null;
+        return is_string($token) && !empty($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token);
+    }
+
+    /** Identifiant du compte connecté (0 sans connexion) */
+    protected function me(): int
+    {
+        return (int) ($_SESSION['user_id'] ?? 0);
+    }
+
     /** Page du frontoffice du module (mêmes variables que Controller::renderFront) */
     protected function renderFront(string $view, array $data = []): void
     {
@@ -70,8 +83,7 @@ abstract class WhatIfController extends Controller
         $data['content'] = $this->capture(LABTRACK_PATH . '/views/back/pages/' . $view . '.php', $data);
         $data['extraScripts'] = '';
         if ($scriptsView !== null) {
-            $own = LABTRACK_PATH . '/views/back/pages/' . $scriptsView . '.php';
-            $data['extraScripts'] = $this->capture(is_file($own) ? $own : LABTRACK_PATH . '/views/back/pages/' . $scriptsView . '.php', $data);
+            $data['extraScripts'] = $this->capture(LABTRACK_PATH . '/views/back/pages/' . $scriptsView . '.php', $data);
         }
         echo $this->capture(LABTRACK_PATH . '/views/back/layout.php', $data);
     }
