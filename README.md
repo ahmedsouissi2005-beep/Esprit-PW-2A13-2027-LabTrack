@@ -6,6 +6,8 @@
 
 > LabTrack supports, the doctor decides: the platform never gives a diagnosis.
 
+**Live website:** [labtrackw.site.je](https://labtrackw.site.je)
+
 ![LabTrack home page](docs/screenshots/home.jpg)
 
 ## Table of Contents
