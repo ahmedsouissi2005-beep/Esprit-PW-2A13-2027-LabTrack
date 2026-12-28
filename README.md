@@ -143,7 +143,7 @@ Blood tests: `bilan_sanguin` (one report), `bilan_resultat` (its values) and `bi
 
 Health news & alerts: `article`, `favori`, `alerte`, `alerte_lue` and `article_ia`.
 
-"What if…": tables starting with `etsi_ia_` (assistant) and `etsi_coach_` (wellness programme, tracking, food catalogue). They are created by the migrations in `database/migrations/`, not by `database.sql`.
+"What if…": tables starting with `etsi_ia_` (assistant), plus `etsi_programme` (wellness programme), `etsi_suivi` (daily tracking), `etsi_categorie` and `etsi_aliment` (food catalogue). They are created by the migrations in `database/migrations/`, not by `database.sql`.
 
 Family space: `famille`, `famille_membre` (account or dependent profile, role, sharing consent), `famille_invitation` (48 h), `famille_message`, `fiche_urgence` (emergency card, QR token), `famille_tentative` (wrong codes). See [docs/FAMILY_SPACE.md](docs/FAMILY_SPACE.md), including the columns the family space reads from the other modules.
 
