@@ -16,8 +16,9 @@ final class GeminiConfig
 {
     /** Valeurs par défaut (modifiables par variable d'environnement ou config/etsi.env) */
     public const DEFAULTS = [
-        'GEMINI_MODEL'             => 'gemini-flash-latest',       // alias du dernier modèle Flash (offre gratuite)
-        'GEMINI_FALLBACK_MODELS'   => 'gemini-flash-lite-latest',  // essayé si le premier est saturé ou épuisé
+        // Seul modèle mesuré qui transcrit la dictée (gemini-flash-latest ne répondait plus à l'audio en 45 s)
+        'GEMINI_MODEL'             => 'gemini-3-flash-preview',
+        'GEMINI_FALLBACK_MODELS'   => 'gemini-3.1-flash-lite,gemini-flash-lite-latest',  // essayés si le premier est saturé ou épuisé
         'GEMINI_THINKING_LEVEL'    => 'low',                       // minimal, low, medium, high ou off
         'GEMINI_TIMEOUT'           => '45',                        // secondes par essai
         'GEMINI_MAX_OUTPUT_TOKENS' => '8192',
