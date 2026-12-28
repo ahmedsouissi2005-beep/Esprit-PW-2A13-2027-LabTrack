@@ -1,5 +1,6 @@
 <?php
 /**
+
  * index.php
  * Point d'entrée unique de LabTrack : chaque requête passe ici.
  * Le paramètre ?page= est cherché dans config/routes.php, qui indique
